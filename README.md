@@ -47,13 +47,21 @@ See:
 - [Contributor guide](CONTRIBUTING.md)
 - [Agent instructions](AGENTS.md)
 
-## Spotify account and access requirements
+## Spotify setup for every user
 
-- **Every user who wants automatic queueing must have Spotify Premium.**
-- Under Spotify's current Personal API tier, the app owner must have Premium and can authorize only up to five additional users. This tier is intended for personal, non-commercial projects.
-- A public app intended for general users requires Spotify Business access, business verification, and Spotify approval. Approval is not guaranteed.
+Each person using Song Linker must create and own a Spotify Developer app and enter that app's **Client ID** in Song Linker before connecting their Spotify account:
 
-The app must display the Premium warning during onboarding and in relevant connection/automation states. Read [the Spotify API notes](docs/SPOTIFY_API_NOTES.md) before implementation or distribution.
+1. Sign in at [Spotify for Developers](https://developer.spotify.com/dashboard) with the Spotify account you intend to use.
+2. Create a new app for personal use in the Developer Dashboard.
+3. Open the app's settings and copy its **Client ID**.
+4. Paste the Client ID into Song Linker's Spotify setup screen.
+5. Complete Spotify sign-in in the browser when Song Linker opens the authorization flow.
+
+Song Linker uses Authorization Code with PKCE. **Only the Client ID is entered into the app. Never enter or share the app's Client Secret**; native apps must not embed it. The app will provide the exact redirect URI that must be registered in the Spotify Dashboard before OAuth can work.
+
+> **Spotify Premium required:** every listener needs Spotify Premium for automatic queueing. Creating a Developer app does not remove this requirement.
+
+A Personal API app is subject to Spotify's current Personal-tier restrictions: the app owner must have Premium and can authorize only up to five additional users. Each user's own app does not automatically grant a developer broader endpoint access or exempt the product from Spotify's policies. A product intended for general public use may require Spotify Business access, business verification, and approval. See [the setup guide](docs/SPOTIFY_DEVELOPER_SETUP.md) and [Spotify API notes](docs/SPOTIFY_API_NOTES.md).
 
 ## Development
 
