@@ -52,6 +52,18 @@ class SongLinkValidatorTest {
     }
 
     @Test
+    fun rejectsUriWhoseTrackIdDoesNotMatchTheSelectedTrack() {
+        val original = link("mismatched")
+        val invalid = original.copy(
+            primaryTrack = original.primaryTrack.copy(uri = "spotify:track:different-id")
+        )
+        assertTrue(
+            SongLinkValidationError.INVALID_TRACK_URI in
+                SongLinkValidator.validate(invalid).errors
+        )
+    }
+
+    @Test
     fun matchingLinksAreEnabledDistinctAndDeterministicallyOrdered() {
         val links = listOf(
             link("later", followUp = "b", createdAt = 20L),
