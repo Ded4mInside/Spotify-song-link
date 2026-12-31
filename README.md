@@ -34,9 +34,7 @@ These are three separate links. The apparent sequence emerges because one link's
 
 ## Project status
 
-<badge>Foundation in progress</badge>
-
-The repository currently contains product, architecture, Spotify API validation, and contributor documentation. Application source code and installable builds have **not** been created yet.
+**Foundation in progress.** The repository currently contains product, architecture, Spotify API validation, and contributor documentation. Application source code and installable builds have **not** been created yet.
 
 See:
 - [Product specification](docs/PRODUCT_SPEC.md)
