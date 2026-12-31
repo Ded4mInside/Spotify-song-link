@@ -1,0 +1,45 @@
+# Gradle
+.gradle/
+**/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Kotlin / Compose
+.kotlin/
+composeApp/build/
+shared/build/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.swp
+
+# Android
+local.properties
+.cxx/
+.externalNativeBuild/
+captures/
+*.jks
+*.keystore
+
+# Desktop packaging
+composeApp/composeResources/build/
+
+# Secrets and local credentials
+.env
+.env.*
+!.env.example
+.spotify_cache
+.token
+tokens.json
+secrets/
+*.pem
+*.p12
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Logs
+*.log
