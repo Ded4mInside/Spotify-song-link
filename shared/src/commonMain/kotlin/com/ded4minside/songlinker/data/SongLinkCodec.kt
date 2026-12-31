@@ -71,7 +71,7 @@ object SongLinkCodec {
         appendField(track.uri)
         appendField(track.name)
         appendField(track.artists.size.toString())
-        track.artists.forEach(::appendField)
+        track.artists.forEach { appendField(it) }
         appendField(track.albumArtUrl)
     }
 
