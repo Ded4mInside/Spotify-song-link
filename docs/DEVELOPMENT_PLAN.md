@@ -25,7 +25,8 @@
 ## Phase 1 — Application foundation
 
 - [x] Create Gradle multi-platform project structure.
-- [ ] Add shared domain models and repository interfaces.
+- [x] Add shared domain models, validation, matching policy, and repository interface.
+- [x] Add shared tests for pair validation and deterministic matching.
 - [ ] Add Compose design system, navigation, and theme support.
 - [x] Add Android and Windows application entry points.
 - [x] Add initial Home / Links / Settings navigation shell.
@@ -40,7 +41,8 @@
 - [ ] Implement local persistence for song links and settings.
 - [ ] Implement create, edit, enable/disable, reorder, and delete operations.
 - [ ] Implement backup and restore with schema versioning.
-- [ ] Implement onboarding, including the Spotify Premium warning and Spotify Client ID configuration.
+- [x] Document per-user Spotify Developer app creation and Client ID setup.
+- [ ] Implement in-app onboarding and Client ID configuration, including the Spotify Premium warning.
 - [ ] Add secure credential-storage abstractions per platform.
 
 **Exit criteria:** users can manage links locally without Spotify authentication.
