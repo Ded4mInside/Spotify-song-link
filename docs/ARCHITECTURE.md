@@ -1,6 +1,6 @@
 # Song Linker — technical architecture
 
-**Status:** Initial Gradle application skeleton committed; CI build verification pending.
+**Status:** Initial Gradle skeleton and shared two-track domain layer committed; CI build verification and persistent storage pending.
 
 ## 1. Architectural direction
 
@@ -18,7 +18,7 @@ Initial toolchain pins:
 Compose Multiplatform 1.13.0 documents Android and Windows support. The selected Kotlin/Gradle/AGP versions are within the compatibility ranges in the Kotlin Multiplatform compatibility guide. The first GitHub Actions build is still required to verify the complete combination in this repository. See [PLATFORM_VALIDATION.md](PLATFORM_VALIDATION.md).
 
 ### Shared code candidates
-- Domain models and validation.
+- Domain models and validation. (Initial `SongLink` model, validation, matching policy, repository boundary, and common tests are now present.)
 - Independent two-track link repository interfaces.
 - Rule matching, conflict resolution and deduplication.
 - Spotify API request/response models and API client abstractions where platform-compatible.
