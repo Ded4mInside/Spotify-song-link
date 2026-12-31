@@ -93,6 +93,6 @@ fun matchingEnabledLinks(
 ): List<SongLink> =
     links.asSequence()
         .filter { it.enabled && it.primaryTrack.id == currentTrackId }
-        .distinctBy { it.followUpTrack.id }
         .sortedWith(compareBy<SongLink> { it.createdAtEpochMillis }.thenBy { it.id })
+        .distinctBy { it.followUpTrack.id }
         .toList()
