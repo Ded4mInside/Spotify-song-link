@@ -36,7 +36,7 @@ These are three separate links. The apparent sequence emerges because one link's
 
 ## Project status
 
-**Foundation and shared domain layer in progress; CI build verification is still pending.** The repository contains Android and Windows entry points, a shared Compose UI shell, the independent two-track link model, validation and matching tests, and Spotify Developer setup instructions. Local database persistence, OAuth, catalog search, and playback automation are not implemented yet.
+**Foundation build verified; Spotify integration remains in development.** The repository contains Android and Windows entry points, a shared Compose UI shell, local link persistence, the independent two-track link model, validation, deterministic queue planning, and automated tests. GitHub Actions successfully built the Android debug APK and Windows MSI on the development branch. OAuth, Spotify catalog search, live playback polling, and platform background workers are not implemented yet.
 
 See:
 - [Product specification](docs/PRODUCT_SPEC.md)
