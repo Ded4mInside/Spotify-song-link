@@ -70,7 +70,7 @@ fun App(repository: SongLinkRepository, nowMillis: () -> Long) {
 
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 when (selectedTab) {
-                    AppTab.HOME -> HomeScreen()
+                    AppTab.HOME -> HomeScreen(links.size)
                     AppTab.LINKS -> LinksManagerScreen(
                         links = links,
                         onSave = { link ->
@@ -171,7 +171,7 @@ private fun Header() {
 }
 
 @Composable
-private fun HomeScreen() {
+private fun HomeScreen(savedLinkCount: Int) {
     Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -201,7 +201,7 @@ private fun HomeScreen() {
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StatCard("0", "Active links", Modifier.weight(1f))
+            StatCard(savedLinkCount.toString(), "Saved links", Modifier.weight(1f))
             StatCard("OFF", "Monitoring", Modifier.weight(1f))
         }
         Text(
