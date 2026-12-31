@@ -1,12 +1,21 @@
 # Song Linker — technical architecture
 
-**Status:** Proposed architecture; validate dependency versions and platform support before implementation.
+**Status:** Initial Gradle application skeleton committed; CI build verification pending.
 
 ## 1. Architectural direction
 
-Preferred direction: Kotlin Multiplatform with Compose Multiplatform for shared UI and domain logic, plus platform-specific Android and Windows integrations.
+Kotlin Multiplatform with Compose Multiplatform is the selected approach for shared UI and domain logic, plus platform-specific Android and Windows integrations.
 
-This is a proposal, not a claim that the repository already contains a working build. Before creating the full Gradle project, verify current supported Kotlin/Gradle/Compose versions, Windows packaging options, Android SDK requirements and CI runner compatibility.
+Initial toolchain pins:
+- Kotlin Multiplatform: 2.5.0
+- Compose Multiplatform: 1.13.0
+- Android Gradle Plugin: 9.1.1
+- Gradle: 9.6.1
+- JDK: 17
+- Android compile/target SDK: 37; min SDK: 26
+- Windows desktop packaging: MSI
+
+Compose Multiplatform 1.13.0 documents Android and Windows support. The selected Kotlin/Gradle/AGP versions are within the compatibility ranges in the Kotlin Multiplatform compatibility guide. The first GitHub Actions build is still required to verify the complete combination in this repository. See [PLATFORM_VALIDATION.md](PLATFORM_VALIDATION.md).
 
 ### Shared code candidates
 - Domain models and validation.
@@ -35,7 +44,6 @@ Keep Spotify network calls out of composables. Use repository/use-case boundarie
 ## 3. Core data model
 
 A saved link is one independent record:
-
 - id: stable local identifier
 - primaryTrackId: Spotify track ID
 - primaryTrackUri: Spotify track URI
@@ -89,19 +97,21 @@ Official references:
 - Get queue: https://developer.spotify.com/documentation/web-api/reference/get-queue
 - Add to queue: https://developer.spotify.com/documentation/web-api/reference/add-to-queue
 
-### Product and developer-mode release gate
-Spotify announced developer-mode restrictions in February 2026, including a Premium requirement for Development Mode, a limit of one Development Mode Client ID per developer, up to five authorized users per Client ID, and reduced endpoint access. Spotify's announcement later stated that some endpoint-access changes for existing integrations were postponed; do not assume every announced restriction has the same effective date. Verify the live dashboard and current official documentation before relying on any endpoint.
+### Listener Premium requirement
+**Automatic queue insertion only works for Spotify Premium listeners.** The onboarding flow, dashboard, account status, and blocked automation state must clearly explain this. A Free account may be able to use some non-queue parts of the app, but the core automatic queueing feature is unavailable.
 
-The queue-add endpoint documentation states that it requires Spotify Premium. Before committing to a public multi-user distribution plan, verify:
-- Whether the selected app registration mode can be used by the intended audience.
-- Whether playback-state and queue endpoints are available to that app.
-- Whether the five-user Development Mode cap applies.
-- Whether Spotify requires extended quota approval for the intended scale.
-- Whether the intended use and any future monetization comply with Spotify platform terms.
+### Spotify access-tier release gate
+Spotify's current access-tier documentation distinguishes:
+- **Personal:** personal, non-commercial use; app owner needs Premium; app can be used by the owner and up to five additional Spotify users added through User Management.
+- **Business:** intended for products offered to general users; requires a registered business, business verification, and Spotify approval.
 
-The Spotify Web API documentation states that commercial streaming integrations are not permitted. Do not design or market this as a commercial Spotify streaming integration without current written policy confirmation/approval. A public source repository does not itself grant API access to the public.
+The app's Personal/Business tier and the listener's Premium subscription are separate requirements. A public repository or APK does not grant public API access. Do not describe the app as a general-public Spotify integration until Business access and the required endpoints have been approved.
 
-If current Spotify rules prevent the intended audience from authorizing the app, stop and present the limitation and compliant alternatives. Do not evade developer-mode restrictions by sharing credentials, rotating Client IDs, or proxying requests through an unauthorized backend.
+Spotify's February 2026 announcement also documented the transition to one Development Mode Client ID per developer, the Premium requirement and the five-authorized-user limit. The current access-tier docs should be treated as authoritative for the current tier model; check the dashboard before implementation and each release.
+
+The Spotify Web API documentation states that streaming applications may not be commercial. Do not design or market this as a commercial Spotify streaming integration without current policy confirmation/approval.
+
+If current Spotify rules prevent the intended audience from authorizing the app, stop and present the limitation and compliant alternatives. Do not evade Spotify access restrictions by sharing credentials, rotating Client IDs, or proxying requests through an unauthorized backend.
 
 ## 6. Local persistence
 
@@ -145,11 +155,9 @@ Never run tests that make real queue changes against a user's Spotify account wi
 
 ## 9. CI and build delivery
 
-Use GitHub Actions to:
-- Run formatting/static checks and unit tests.
-- Build Android debug APK.
-- Build Windows desktop distribution on a Windows runner.
-- Upload artifacts for testing.
-- Add signed release packaging only after signing-key handling is designed securely.
+GitHub Actions builds:
+- Android debug APK on Ubuntu.
+- Windows MSI on Windows.
+- Uploads both artifacts for testing.
 
 Keep signing keys and credentials out of the repository. Use repository secrets only for CI values that genuinely need them; never use CI secrets as a workaround for embedding a Spotify Client Secret in the distributed client.
