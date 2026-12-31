@@ -5,38 +5,42 @@
 - Build a real, testable application; do not substitute static mock screens for working features.
 - Android is the primary experience. Windows is a supported companion desktop client.
 - Keep each rule as one independent primary-song → follow-up-song pair.
-- Keep user data and credentials local. No permanent application backend is planned.
+- Keep user data and credentials local. No permanent cloud backend is planned.
 - Prefer small, reviewable commits and automated CI builds.
 - Never commit OAuth tokens, signing keys, passwords, or personal Spotify data.
+- Automatic queueing requires Spotify Premium for each listener. Public availability additionally depends on Spotify Business-tier approval and endpoint access.
 
 ## Phase 0 — Product and platform validation
 
 - [x] Establish product specification and repository guidance.
 - [x] Establish initial architecture proposal.
-- [ ] Validate Spotify developer dashboard requirements and app access limits for the intended distribution model.
-- [ ] Validate required Spotify Web API endpoints and account eligibility.
-- [ ] Validate Kotlin Multiplatform / Compose Multiplatform plugin versions and Windows packaging.
-- [ ] Confirm application identifier and final licence with the project owner.
+- [x] Verify Spotify queue endpoint's Premium requirement.
+- [x] Review Spotify Personal and Business access-tier requirements.
+- [x] Select a compatible Kotlin Multiplatform / Compose Multiplatform toolchain.
+- [ ] Confirm the project's actual Spotify dashboard tier and endpoint access.
+- [ ] Confirm final application identifier and licence with the project owner.
 
-**Exit criteria:** a documented, viable API and build approach before implementation depends on it.
+**Exit criteria:** a documented, viable API and build approach before implementation depends on it. Public distribution remains blocked until Spotify access eligibility is resolved.
 
 ## Phase 1 — Application foundation
 
-- [ ] Create Gradle multi-platform project structure.
+- [x] Create Gradle multi-platform project structure.
 - [ ] Add shared domain models and repository interfaces.
 - [ ] Add Compose design system, navigation, and theme support.
-- [ ] Add Android and Windows application entry points.
-- [ ] Add unit-test and CI workflows.
-- [ ] Produce a first successful Android debug APK and Windows development build.
+- [x] Add Android and Windows application entry points.
+- [x] Add initial Home / Links / Settings navigation shell.
+- [x] Add GitHub Actions Android and Windows build workflows.
+- [ ] Obtain successful CI builds for Android debug APK and Windows MSI.
+- [ ] Fix any toolchain or packaging issues revealed by CI.
 
-**Exit criteria:** both clients launch and show the same functional navigation shell.
+**Exit criteria:** both clients launch and show the same functional navigation shell; CI produces test artifacts.
 
 ## Phase 2 — Local data and onboarding
 
 - [ ] Implement local persistence for song links and settings.
 - [ ] Implement create, edit, enable/disable, reorder, and delete operations.
 - [ ] Implement backup and restore with schema versioning.
-- [ ] Implement onboarding and Spotify Client ID configuration.
+- [ ] Implement onboarding, including the Spotify Premium warning and Spotify Client ID configuration.
 - [ ] Add secure credential-storage abstractions per platform.
 
 **Exit criteria:** users can manage links locally without Spotify authentication.
@@ -84,6 +88,7 @@
 - [ ] GitHub Actions release workflow.
 - [ ] README setup guide, screenshots, privacy notes, and support instructions.
 - [ ] Licence selection and release checklist approved by the project owner.
+- [ ] Spotify Business access and required endpoint approval for general-public distribution, if the project is to be offered publicly.
 
 ## Definition of done
 
