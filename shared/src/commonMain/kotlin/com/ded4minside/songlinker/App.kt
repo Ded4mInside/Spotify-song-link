@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ded4minside.songlinker.domain.SongLinkRepository
 
 private enum class AppTab(val label: String) {
     HOME("Home"),
@@ -43,7 +44,7 @@ private val WarningBackground = Color(0xFFF3EBDD)
 private val WarningInk = Color(0xFF735A37)
 
 @Composable
-fun App() {
+fun App(repository: SongLinkRepository, nowMillis: () -> Long) {
     var selectedTab by remember { mutableStateOf(AppTab.HOME) }
 
     Box(modifier = Modifier.fillMaxSize().background(Canvas)) {
