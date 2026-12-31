@@ -31,16 +31,20 @@
 - [x] Add Android and Windows application entry points.
 - [x] Add initial Home / Links / Settings navigation shell.
 - [x] Add GitHub Actions Android and Windows build workflows.
-- [ ] Obtain successful CI builds for Android debug APK and Windows MSI.
-- [ ] Fix any toolchain or packaging issues revealed by CI.
+- [x] Obtain successful CI builds for Android debug APK and Windows MSI (foundation revision).
+- [x] Fix the Android SDK 37 toolchain configuration.
+- [ ] Keep both platform builds and shared unit tests green as implementation advances.
 
 **Exit criteria:** both clients launch and show the same functional navigation shell; CI produces test artifacts.
 
 ## Phase 2 — Local data and onboarding
 
-- [ ] Implement local persistence for song links and settings.
-- [ ] Implement create, edit, enable/disable, reorder, and delete operations.
-- [ ] Implement backup and restore with schema versioning.
+- [x] Implement versioned song-link encoding and decoding with corruption checks.
+- [x] Add a local repository with create, edit-by-stable-ID, enable/disable, delete, and validated bulk-restore operations.
+- [x] Connect private app storage on Android and per-user application storage on Windows.
+- [ ] Add user-facing backup export/import flows and settings persistence.
+- [x] Implement create, edit, enable/disable, and delete operations in the Links screen.
+- [ ] Implement drag/reorder operations.
 - [x] Document per-user Spotify Developer app creation and Client ID setup.
 - [ ] Implement in-app onboarding and Client ID configuration, including the Spotify Premium warning.
 - [ ] Add secure credential-storage abstractions per platform.
