@@ -9,6 +9,8 @@
 
 Song Linker lets a listener define automatic two-track links. When a selected primary track becomes the currently playing track, the app adds the selected follow-up track to the Spotify playback queue, subject to Spotify API permissions, account eligibility, active-device state, and platform policy.
 
+**Mandatory account warning: Song Linker automatic queueing only works with Spotify Premium accounts.** Spotify's Add Item to Playback Queue endpoint explicitly requires Premium. This warning must be visible before the user connects Spotify, in the account/connection area, and whenever automation is blocked by account eligibility. Do not imply that a Free account can use automatic queueing.
+
 The app should make this automation accessible to non-programmers. Users should not need Python, a terminal, source-code edits, or manual JSON configuration.
 
 ## 2. Core concept: independent two-track links
@@ -32,10 +34,12 @@ Each link should support create, edit, enable/disable, delete, and (if useful fo
 
 ### First launch
 1. Welcome screen explains what the app does and its Spotify/API limitations.
-2. User enters their Spotify Client ID, if required by the approved distribution/authentication model.
-3. User connects Spotify through the system browser using OAuth Authorization Code with PKCE.
-4. App validates access and explains missing permissions or account eligibility clearly.
-5. User reaches the dashboard.
+2. Display a clear warning: **"Only works with Spotify Premium accounts. Spotify Premium is required for automatic queueing."**
+3. Explain any current Spotify API access-tier and authorized-user restrictions that apply to this app registration.
+4. User enters their Spotify Client ID, if required by the approved distribution/authentication model.
+5. User connects Spotify through the system browser using OAuth Authorization Code with PKCE.
+6. App validates access and explains missing permissions or account eligibility clearly.
+7. User reaches the dashboard.
 
 ### Create a link
 1. Open the link editor.
@@ -105,7 +109,7 @@ Provide understandable handling for:
 - Expired/revoked authorization and refresh failures.
 - Missing scopes or unavailable Spotify endpoints.
 - No active Spotify playback device.
-- Spotify Premium/account eligibility requirements.
+- Spotify Premium/account eligibility requirements; clearly state that automatic queueing is unavailable without Premium.
 - Track not available in the user's catalog/market.
 - Queue insertion failure or uncertain outcome.
 - HTTP 429 rate limiting and Retry-After.
@@ -131,6 +135,7 @@ Conflict handling must be deterministic and documented. Never enqueue the same f
 - CI builds for Android APK and Windows desktop package when the project is ready.
 - Release notes and checksums for published builds.
 - No release claim until real-device testing has covered Spotify authentication, catalog selection, queue insertion, background operation and recovery.
+- Confirm the Spotify API access tier permits the intended audience before describing the app as publicly available.
 
 ## 12. Explicit non-goals
 
