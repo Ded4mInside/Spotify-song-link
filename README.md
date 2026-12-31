@@ -36,13 +36,14 @@ These are three separate links. The apparent sequence emerges because one link's
 
 ## Project status
 
-**Foundation in progress.** The repository currently contains product, architecture, Spotify API validation, and contributor documentation. Application source code and installable builds have **not** been created yet.
+**Initial application skeleton committed; first CI builds are pending.** The repository now contains a shared Compose UI shell, Android and Windows entry points, Gradle configuration, and GitHub Actions build workflows. Spotify authentication, local song-link storage, song search, and automation are not implemented yet.
 
 See:
 - [Product specification](docs/PRODUCT_SPEC.md)
-- [Architecture proposal](docs/ARCHITECTURE.md)
+- [Architecture](docs/ARCHITECTURE.md)
 - [Development plan](docs/DEVELOPMENT_PLAN.md)
 - [Spotify API constraints](docs/SPOTIFY_API_NOTES.md)
+- [Platform validation](docs/PLATFORM_VALIDATION.md)
 - [Contributor guide](CONTRIBUTING.md)
 - [Agent instructions](AGENTS.md)
 
@@ -56,7 +57,13 @@ The app must display the Premium warning during onboarding and in relevant conne
 
 ## Development
 
-The intended workflow is to build with Gradle and use GitHub Actions for cloud CI, so Android Studio does not need to be installed on the project owner's computer. Exact build commands will be added once the Gradle project is established.
+The repository is configured for Gradle builds and GitHub Actions cloud builds, so Android Studio does not need to be installed on the project owner's computer.
+
+CI commands:
+- Android debug APK: `gradle :androidApp:assembleDebug`
+- Windows MSI (on a Windows runner): `gradle :desktopApp:packageMsi`
+
+The GitHub Actions workflow installs Gradle 9.6.1 and JDK 17. The first CI run is still required to verify the build configuration.
 
 ## Security
 
