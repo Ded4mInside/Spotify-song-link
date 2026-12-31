@@ -12,13 +12,16 @@ Build Song Linker, a polished, local-first Spotify playback automation app for A
 - Android is the primary platform; Windows desktop is the secondary platform.
 - Store rules locally. Do not introduce a permanent cloud backend unless explicitly approved.
 - The app must be usable without editing source code, JSON, or configuration files.
+- **Show the exact product limitation clearly: automatic queueing only works with Spotify Premium accounts.** Display it during onboarding and in account/automation UI. Never imply Free accounts can use automatic queue insertion.
+- Distinguish listener eligibility from developer app access: a listener's Premium subscription does not remove Personal-tier user caps or grant Business-tier endpoint access.
+- Do not describe the app as generally available to the public until Spotify Business access and required endpoint access are approved.
 
 ## Engineering expectations
-- Prefer Kotlin Multiplatform and Compose Multiplatform for shared UI/domain logic, with platform-specific Android and Windows integrations where required. Validate current Gradle, Kotlin, Compose and packaging compatibility before pinning versions.
+- Preferred stack: Kotlin Multiplatform and Compose Multiplatform shared UI/domain logic, with platform-specific Android and Windows integrations. Current initial pins are Kotlin 2.5.0, Compose Multiplatform 1.13.0, AGP 9.1.1 and Gradle 9.6.1; see docs/PLATFORM_VALIDATION.md and re-check compatibility before upgrades.
 - Keep platform-specific lifecycle and secure-storage code behind clear interfaces.
 - Use Spotify Authorization Code with PKCE for native clients. Never embed or request a Spotify Client Secret in a mobile/desktop build.
 - Request only the Spotify scopes required by implemented features.
-- Treat Spotify API access, developer-mode eligibility, endpoint availability, Premium requirements, and platform policy as release gates. Do not bypass restrictions or claim an endpoint is available without checking current official documentation.
+- Treat Spotify API access, Personal/Business tier eligibility, endpoint availability, Premium requirements, and platform policy as release gates. Do not bypass restrictions or claim an endpoint is available without checking current official documentation.
 - Use the Spotify catalog search results selected by the user; persist the actual returned track ID/URI. Never guess regional track identifiers.
 - Treat queue writes as asynchronous external side effects. Handle rate limits, authorization failures, unavailable devices, duplicate triggers, conflicting links, and uncertain request outcomes safely.
 - Do not promise uninterrupted background operation. Respect Android foreground-service, reboot, battery and notification requirements and Windows lifecycle rules.
