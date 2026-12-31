@@ -8,7 +8,11 @@ plugins {
 }
 
 kotlin {
-    jvm()
+    jvm {
+        compilerOptions {
+            jvmTarget = JvmTarget.JVM_17
+        }
+    }
 
     androidLibrary {
         namespace = "com.ded4minside.songlinker.shared"
