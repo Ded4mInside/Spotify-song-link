@@ -36,12 +36,13 @@ These are three separate links. The apparent sequence emerges because one link's
 
 ## Project status
 
-**Initial application skeleton committed; first CI builds are pending.** The repository now contains a shared Compose UI shell, Android and Windows entry points, Gradle configuration, and GitHub Actions build workflows. Spotify authentication, local song-link storage, song search, and automation are not implemented yet.
+**Foundation and shared domain layer in progress; CI build verification is still pending.** The repository contains Android and Windows entry points, a shared Compose UI shell, the independent two-track link model, validation and matching tests, and Spotify Developer setup instructions. Local database persistence, OAuth, catalog search, and playback automation are not implemented yet.
 
 See:
 - [Product specification](docs/PRODUCT_SPEC.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Development plan](docs/DEVELOPMENT_PLAN.md)
+- [Spotify Developer setup guide](docs/SPOTIFY_DEVELOPER_SETUP.md)
 - [Spotify API constraints](docs/SPOTIFY_API_NOTES.md)
 - [Platform validation](docs/PLATFORM_VALIDATION.md)
 - [Contributor guide](CONTRIBUTING.md)
