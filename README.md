@@ -6,6 +6,8 @@ A cross-platform Spotify song-linking automation application for **Android (prim
 
 Song Linker lets you create independent two-song links. When a selected primary song is detected during Spotify playback, the app attempts to add its paired follow-up song to the playback queue.
 
+> **Important: Song Linker automation only works with Spotify Premium accounts.** Spotify requires Premium for the API operation that adds a track to the playback queue. Without Premium, automatic queueing will not work.
+
 ## How links work
 
 Each link contains exactly two tracks:
@@ -44,9 +46,13 @@ See:
 - [Contributor guide](CONTRIBUTING.md)
 - [Agent instructions](AGENTS.md)
 
-## Important Spotify requirements
+## Spotify account and access requirements
 
-Spotify's queue-add endpoint is documented as requiring Spotify Premium. API access, development-mode limits, and platform policy can also affect who can use an app. These are release gates, not assumptions. Review [the Spotify API notes](docs/SPOTIFY_API_NOTES.md) before implementation or distribution.
+- **Every user who wants automatic queueing must have Spotify Premium.**
+- Under Spotify's current Personal API tier, the app owner must have Premium and can authorize only up to five additional users. This tier is intended for personal, non-commercial projects.
+- A public app intended for general users requires Spotify Business access, business verification, and Spotify approval. Approval is not guaranteed.
+
+The app must display the Premium warning during onboarding and in relevant connection/automation states. Read [the Spotify API notes](docs/SPOTIFY_API_NOTES.md) before implementation or distribution.
 
 ## Development
 
