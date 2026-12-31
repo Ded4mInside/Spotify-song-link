@@ -32,6 +32,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ded4minside.songlinker.domain.SongLink
 import com.ded4minside.songlinker.domain.SongLinkRepository
+import com.ded4minside.songlinker.domain.SongLinkValidationError
+import com.ded4minside.songlinker.domain.SongLinkValidator
+import com.ded4minside.songlinker.domain.SpotifyTrack
 import kotlinx.coroutines.launch
 
 private enum class AppTab(val label: String) {
