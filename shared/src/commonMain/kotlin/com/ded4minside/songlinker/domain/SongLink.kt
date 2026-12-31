@@ -69,9 +69,10 @@ object SongLinkValidator {
         errors: MutableSet<SongLinkValidationError>
     ) {
         if (track.id.isBlank()) errors += SongLinkValidationError.EMPTY_TRACK_ID
-        if (!track.uri.startsWith("spotify:track:") ||
-            track.uri.removePrefix("spotify:track:").isBlank()
-        ) {
+        val uriId = track.uri
+            .takeIf { it.startsWith("spotify:track:") }
+            ?.removePrefix("spotify:track:")
+        if (uriId.isNullOrBlank() || uriId != track.id) {
             errors += SongLinkValidationError.INVALID_TRACK_URI
         }
         if (track.name.isBlank()) errors += SongLinkValidationError.EMPTY_TRACK_NAME
