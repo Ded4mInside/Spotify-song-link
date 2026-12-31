@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: song-linker-build-${{ github.ref }}
+  group: song-linker-build-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
