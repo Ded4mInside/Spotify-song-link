@@ -68,6 +68,7 @@ object SpotifyOAuth {
     private fun base64Url(bytes: ByteArray): String =
         Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(bytes)
 
-    private expect fun secureRandomBytes(size: Int): ByteArray
-    private expect fun sha256(input: ByteArray): ByteArray
 }
+
+internal expect fun secureRandomBytes(size: Int): ByteArray
+internal expect fun sha256(input: ByteArray): ByteArray
