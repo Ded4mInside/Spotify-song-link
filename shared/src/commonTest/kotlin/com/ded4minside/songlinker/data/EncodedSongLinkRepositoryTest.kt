@@ -2,6 +2,9 @@ package com.ded4minside.songlinker.data
 
 import com.ded4minside.songlinker.domain.SongLink
 import com.ded4minside.songlinker.domain.SpotifyTrack
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.startCoroutine
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -25,6 +28,17 @@ class EncodedSongLinkRepositoryTest {
         updatedAtEpochMillis = 100L
     )
 
+    private fun <T> runSuspend(block: suspend () -> T): T {
+        var result: Result<T>? = null
+        block.startCoroutine(object : Continuation<T> {
+            override val context = EmptyCoroutineContext
+            override fun resumeWith(value: Result<T>) {
+                result = value
+            }
+        })
+        return checkNotNull(result).getOrThrow()
+    }
+
     @Test
     fun createsUpdatesAndDeletesByStableId() {
         val storage = MemoryStorage()
@@ -32,7 +46,7 @@ class EncodedSongLinkRepositoryTest {
         val original = link("pair-1")
         val changed = original.copy(enabled = false, updatedAtEpochMillis = 200L)
 
-        kotlinx.coroutines.test.runTest {
+        runSuspend {
             repository.upsert(original)
             repository.upsert(changed)
             assertEquals(listOf(changed), repository.getAll())
@@ -46,7 +60,7 @@ class EncodedSongLinkRepositoryTest {
     @Test
     fun rejectsDuplicateIdsOnImport() {
         val repository = EncodedSongLinkRepository(MemoryStorage())
-        kotlinx.coroutines.test.runTest {
+        runSuspend {
             assertFailsWith<IllegalArgumentException> {
                 repository.replaceAll(listOf(link("same"), link("same")))
             }
@@ -56,7 +70,7 @@ class EncodedSongLinkRepositoryTest {
     @Test
     fun reloadsDataFromTheStorageDocument() {
         val storage = MemoryStorage()
-        kotlinx.coroutines.test.runTest {
+        runSuspend {
             EncodedSongLinkRepository(storage).upsert(link("persisted"))
             assertEquals(listOf(link("persisted")), EncodedSongLinkRepository(storage).getAll())
         }
