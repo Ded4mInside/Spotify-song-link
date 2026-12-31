@@ -13,9 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,8 +22,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -40,7 +40,6 @@ private val Ink = Color(0xFF26312D)
 private val MutedInk = Color(0xFF758078)
 private val Canvas = Color(0xFFF6F5F0)
 private val Card = Color(0xFFFFFFFF)
-private val Border = Color(0xFFE6E7E0)
 private val WarningBackground = Color(0xFFF3EBDD)
 private val WarningInk = Color(0xFF735A37)
 
@@ -48,29 +47,49 @@ private val WarningInk = Color(0xFF735A37)
 fun App() {
     var selectedTab by remember { mutableStateOf(AppTab.HOME) }
 
-    MaterialTheme {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = Canvas
-        ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                Header()
+    Box(modifier = Modifier.fillMaxSize().background(Canvas)) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Header()
 
-                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    when (selectedTab) {
-                        AppTab.HOME -> HomeScreen()
-                        AppTab.LINKS -> LinksScreen()
-                        AppTab.SETTINGS -> SettingsScreen()
-                    }
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                when (selectedTab) {
+                    AppTab.HOME -> HomeScreen()
+                    AppTab.LINKS -> LinksScreen()
+                    AppTab.SETTINGS -> SettingsScreen()
                 }
-
-                BottomNavigation(
-                    selected = selectedTab,
-                    onSelect = { selectedTab = it }
-                )
             }
+
+            BottomNavigation(
+                selected = selectedTab,
+                onSelect = { selectedTab = it }
+            )
         }
     }
+}
+
+@Composable
+private fun Text(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color = Ink,
+    fontSize: TextUnit = 14.sp,
+    fontWeight: FontWeight? = null,
+    letterSpacing: TextUnit = TextUnit.Unspecified,
+    lineHeight: TextUnit = TextUnit.Unspecified,
+    textAlign: TextAlign? = null
+) {
+    BasicText(
+        text = text,
+        modifier = modifier,
+        style = TextStyle(
+            color = color,
+            fontSize = fontSize,
+            fontWeight = fontWeight,
+            letterSpacing = letterSpacing,
+            lineHeight = lineHeight,
+            textAlign = textAlign
+        )
+    )
 }
 
 @Composable
