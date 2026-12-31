@@ -14,9 +14,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,7 +29,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ded4minside.songlinker.domain.SongLink
 import com.ded4minside.songlinker.domain.SongLinkRepository
+import kotlinx.coroutines.launch
 
 private enum class AppTab(val label: String) {
     HOME("Home"),
@@ -46,6 +50,15 @@ private val WarningInk = Color(0xFF735A37)
 @Composable
 fun App(repository: SongLinkRepository, nowMillis: () -> Long) {
     var selectedTab by remember { mutableStateOf(AppTab.HOME) }
+    var links by remember { mutableStateOf<List<SongLink>>(emptyList()) }
+    var storageMessage by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(repository) {
+        runCatching { repository.getAll() }
+            .onSuccess { links = it }
+            .onFailure { storageMessage = "Could not load saved links: ${it.message ?: "unknown error"}" }
+    }
 
     Box(modifier = Modifier.fillMaxSize().background(Canvas)) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -54,9 +67,39 @@ fun App(repository: SongLinkRepository, nowMillis: () -> Long) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 when (selectedTab) {
                     AppTab.HOME -> HomeScreen()
-                    AppTab.LINKS -> LinksScreen()
+                    AppTab.LINKS -> LinksManagerScreen(
+                        links = links,
+                        onSave = { link ->
+                            scope.launch {
+                                runCatching { repository.upsert(link); repository.getAll() }
+                                    .onSuccess { links = it; storageMessage = null }
+                                    .onFailure { storageMessage = "Could not save link: ${it.message ?: "unknown error"}" }
+                            }
+                        },
+                        onDelete = { id ->
+                            scope.launch {
+                                runCatching { repository.delete(id); repository.getAll() }
+                                    .onSuccess { links = it; storageMessage = null }
+                                    .onFailure { storageMessage = "Could not delete link: ${it.message ?: "unknown error"}" }
+                            }
+                        },
+                        onToggle = { link ->
+                            scope.launch {
+                                runCatching {
+                                    repository.upsert(link.copy(enabled = !link.enabled, updatedAtEpochMillis = nowMillis()))
+                                    repository.getAll()
+                                }.onSuccess { links = it }
+                                    .onFailure { storageMessage = "Could not update link: ${it.message ?: "unknown error"}" }
+                            }
+                        },
+                        nowMillis = nowMillis
+                    )
                     AppTab.SETTINGS -> SettingsScreen()
                 }
+            }
+
+            storageMessage?.let {
+                Text(it, color = WarningInk, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp))
             }
 
             BottomNavigation(
