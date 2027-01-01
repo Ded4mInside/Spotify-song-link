@@ -362,7 +362,7 @@ private fun SettingsScreen(
             )
             message?.let { Text(it, color = Sage, fontSize = 12.sp) }
             Text(if (connected) "Spotify connected · Disconnect" else "Connect Spotify", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.background(Color(0xFF477A5D), RoundedCornerShape(10.dp)).clickable(onClick = if (connected) onDisconnect else onConnectSpotify).padding(horizontal = 16.dp, vertical = 11.dp))
-            Text("This starts Spotify PKCE authorization. Callback processing and token exchange are still under development.", color = MutedInk, fontSize = 12.sp)
+            Text("Spotify sign-in uses PKCE. Tokens are stored using Android Keystore on Android and Windows DPAPI on desktop.", color = MutedInk, fontSize = 12.sp)
         }
         SettingsRow("Monitoring", "Not running")
         SettingsRow("About", "Song Linker · Version 0.1.0")
