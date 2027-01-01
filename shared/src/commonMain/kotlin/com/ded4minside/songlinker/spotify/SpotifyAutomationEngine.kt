@@ -33,12 +33,34 @@ class SpotifyAutomationEngine(
 ) {
     private val recentlyQueued = mutableMapOf<String, Long>()
     private var retryNotBeforeMillis = 0L
+    private var attemptsLoaded = false
 
     suspend fun pollOnce(): AutomationPollReport {
         val startedAt = nowMillis()
         if (startedAt < retryNotBeforeMillis) {
             val seconds = ((retryNotBeforeMillis - startedAt) + 999L) / 1000L
             return AutomationPollReport(statusMessage = "Spotify rate limit · retrying in $seconds seconds.")
+        }
+
+        if (!attemptsLoaded) {
+            try {
+                recentlyQueued.putAll(settings.readQueueAttemptTimes())
+                attemptsLoaded = true
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                return AutomationPollReport(statusMessage = "Could not restore duplicate queue protection state. No queue changes were sent.")
+            }
+        }
+        val expiredAttempts = recentlyQueued.entries.removeAll { startedAt - it.value >= duplicateCooldownMillis }
+        if (expiredAttempts) {
+            try {
+                settings.writeQueueAttemptTimes(recentlyQueued.toMap())
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                return AutomationPollReport(statusMessage = "Could not update duplicate queue protection state. No queue changes were sent.")
+            }
         }
 
         val clientId: String
@@ -111,7 +133,6 @@ class SpotifyAutomationEngine(
         )
 
         val now = nowMillis()
-        recentlyQueued.entries.removeAll { now - it.value >= duplicateCooldownMillis }
         val links = try {
             repository.getAll()
         } catch (cancelled: CancellationException) {
@@ -130,6 +151,18 @@ class SpotifyAutomationEngine(
             // Record before the remote side effect. A socket timeout is ambiguous:
             // Spotify may have enqueued the track even if the client saw no response.
             recentlyQueued[key] = now
+            try {
+                settings.writeQueueAttemptTimes(recentlyQueued.toMap())
+            } catch (cancelled: CancellationException) {
+                recentlyQueued.remove(key)
+                throw cancelled
+            } catch (_: Exception) {
+                recentlyQueued.remove(key)
+                return AutomationPollReport(
+                    currentId, true, added,
+                    "Could not save duplicate queue protection state. No queue changes were sent."
+                )
+            }
             try {
                 playback.addToQueue(tokens.accessToken, track.uri)
                 added += track.id
@@ -150,6 +183,7 @@ class SpotifyAutomationEngine(
                             )
                         ) {
                             recentlyQueued.remove(key)
+                            persistAttemptsBestEffort()
                         }
                         return AutomationPollReport(
                             currentId, true, added,
@@ -160,6 +194,7 @@ class SpotifyAutomationEngine(
                 applyRateLimit(error)
                 if (error.statusCode in 400..499 && error.statusCode != 408 && error.statusCode != 429) {
                     recentlyQueued.remove(key)
+                    persistAttemptsBestEffort()
                 }
                 return AutomationPollReport(currentId, true, added, error.message ?: "Could not add a follow-up track to Spotify's queue.")
             } catch (cancelled: CancellationException) {
@@ -180,6 +215,16 @@ class SpotifyAutomationEngine(
             added,
             if (added.isEmpty()) "Monitoring · no queue changes needed." else "Added ${added.size} follow-up track(s) to Spotify's queue."
         )
+    }
+
+    private suspend fun persistAttemptsBestEffort() {
+        try {
+            settings.writeQueueAttemptTimes(recentlyQueued.toMap())
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // A stale persisted cooldown is safer than an immediate duplicate write.
+        }
     }
 
     private fun applyRateLimit(error: SpotifyApiException) {
