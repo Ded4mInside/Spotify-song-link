@@ -73,7 +73,8 @@ class SpotifyMonitoringService : Service() {
                     "Connection issue · will retry automatically"
                 }
                 updateNotification(message)
-                delay(POLL_INTERVAL_MILLIS)
+                val intervalSeconds = (runCatching { settings.readPollingIntervalSeconds() }.getOrNull() ?: 5).coerceIn(5, 30)
+                delay(intervalSeconds * 1_000L)
             }
         }
     }
