@@ -1,6 +1,8 @@
 package com.ded4minside.songlinker.spotify.auth
 
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 class DesktopSpotifyClientSettingsStorage : SpotifyClientSettingsStorage {
     private val file = File(System.getProperty("user.home"), ".song-linker/spotify-client-id.txt")
@@ -42,5 +44,29 @@ class DesktopSpotifyClientSettingsStorage : SpotifyClientSettingsStorage {
         val temporary = File(directory, intervalFile.name + ".tmp")
         temporary.writeText(seconds.toString(), Charsets.UTF_8)
         check(temporary.renameTo(intervalFile) || run { intervalFile.delete(); temporary.renameTo(intervalFile) }) { "Could not save monitoring interval." }
+    }
+
+    private val queueAttemptsFile = File(System.getProperty("user.home"), ".song-linker/queue-attempts.txt")
+    override suspend fun readQueueAttemptTimes(): Map<String, Long> =
+        if (!queueAttemptsFile.isFile) emptyMap()
+        else queueAttemptsFile.readLines(Charsets.UTF_8).mapNotNull { line ->
+            val split = line.lastIndexOf('=')
+            if (split <= 0) null else {
+                val timestamp = line.substring(split + 1).toLongOrNull()
+                if (timestamp == null || timestamp <= 0L) null
+                else line.substring(0, split) to timestamp
+            }
+        }.toMap()
+
+    override suspend fun writeQueueAttemptTimes(attempts: Map<String, Long>) {
+        val directory = queueAttemptsFile.parentFile
+        check(directory.exists() || directory.mkdirs()) { "Could not create Song Linker settings directory." }
+        val temporary = File(directory, queueAttemptsFile.name + ".tmp")
+        temporary.writeText(attempts.entries.joinToString("\n") { "${it.key}=${it.value}" }, Charsets.UTF_8)
+        try {
+            Files.move(temporary.toPath(), queueAttemptsFile.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+        } finally {
+            if (temporary.exists()) temporary.delete()
+        }
     }
 }
