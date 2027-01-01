@@ -23,4 +23,14 @@ class DesktopSpotifyClientSettingsStorage : SpotifyClientSettingsStorage {
     override suspend fun saveTokens(tokens: SpotifyTokens) = DesktopSpotifyTokenVault.save(tokens)
     override suspend fun readTokens(): SpotifyTokens? = DesktopSpotifyTokenVault.read()
     override suspend fun clearTokens() = DesktopSpotifyTokenVault.clear()
+
+    private val themeFile = File(System.getProperty("user.home"), ".song-linker/theme.txt")
+    override suspend fun readTheme(): String? = if (themeFile.isFile) themeFile.readText(Charsets.UTF_8).trim().ifEmpty { null } else null
+    override suspend fun writeTheme(theme: String) {
+        val directory = themeFile.parentFile
+        check(directory.exists() || directory.mkdirs()) { "Could not create Song Linker settings directory." }
+        val temporary = File(directory, themeFile.name + ".tmp")
+        temporary.writeText(theme, Charsets.UTF_8)
+        check(temporary.renameTo(themeFile) || run { themeFile.delete(); temporary.renameTo(themeFile) }) { "Could not save appearance preference." }
+    }
 }
