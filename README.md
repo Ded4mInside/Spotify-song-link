@@ -31,7 +31,7 @@ These are three separate links. The apparent sequence emerges because one link's
 - Spotify Authorization Code with PKCE; no Client Secret embedded in the app.
 - Secure platform-specific token storage.
 - Android monitoring service with a low-distraction notification, subject to OS limits.
-- Windows background worker and system-tray controls.
+- Windows background worker and system-tray controls, with optional per-user launch-at-sign-in.
 - Automated CI builds for Android and Windows.
 
 ## Project status
