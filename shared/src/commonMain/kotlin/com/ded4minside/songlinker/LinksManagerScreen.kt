@@ -224,7 +224,7 @@ private fun SpotifyTrackSearchField(
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            EntryField(query, { query = it }, placeholder)
+            EntryField(query, { query = it }, placeholder, modifier = Modifier.weight(1f))
             ActionChip(if (searching) "Searching…" else "Search") {
                 if (connected && !searching && query.isNotBlank()) {
                     searching = true
@@ -269,13 +269,13 @@ private fun SpotifyTrackSearchField(
 }
 
 @Composable
-private fun EntryField(value: String, onValueChange: (String) -> Unit, placeholder: String) {
+private fun EntryField(value: String, onValueChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
         singleLine = true,
         textStyle = androidx.compose.ui.text.TextStyle(color = LinkInk, fontSize = 13.sp),
-        modifier = Modifier.fillMaxWidth().background(Color(0xFFF4F5F1), RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 12.dp),
+        modifier = modifier.fillMaxWidth().background(Color(0xFFF4F5F1), RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 12.dp),
         decorationBox = { inner ->
             if (value.isEmpty()) LabelText(placeholder, 13, LinkMuted)
             inner()
