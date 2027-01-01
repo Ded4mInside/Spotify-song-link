@@ -22,6 +22,9 @@ class DesktopMonitoringController(
     private val engine = SpotifyAutomationEngine(repository, settings, nowMillis = { System.currentTimeMillis() })
     private var worker: Job? = null
 
+    override val isRunning: Boolean
+        get() = worker?.isActive == true
+
     override fun start() {
         if (worker?.isActive == true) return
         worker = scope.launch {
