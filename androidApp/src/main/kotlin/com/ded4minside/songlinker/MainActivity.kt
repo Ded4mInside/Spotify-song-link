@@ -8,6 +8,7 @@ import com.ded4minside.songlinker.App
 import com.ded4minside.songlinker.data.EncodedSongLinkRepository
 import com.ded4minside.songlinker.data.SongLinkTextStorage
 import com.ded4minside.songlinker.spotify.auth.AndroidSpotifyClientSettingsStorage
+import com.ded4minside.songlinker.spotify.auth.AndroidSpotifyAuthorizationLauncher
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -39,7 +40,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val repository = EncodedSongLinkRepository(AndroidSongLinkStorage(this))
         setContent {
-            App(repository = repository, spotifySettings = AndroidSpotifyClientSettingsStorage(this@MainActivity), nowMillis = { System.currentTimeMillis() })
+            App(repository = repository, spotifySettings = AndroidSpotifyClientSettingsStorage(this@MainActivity), authLauncher = AndroidSpotifyAuthorizationLauncher(this@MainActivity), nowMillis = { System.currentTimeMillis() })
         }
     }
 }
