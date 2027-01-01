@@ -100,7 +100,6 @@ fun main(args: Array<String>) = application {
                 repository = repository,
                 backupController = DesktopSongLinkBackupController(),
                 startupController = startupController,
-                startupController = startupController,
                 spotifySettings = spotifySettings,
                 authLauncher = DesktopSpotifyAuthorizationLauncher(),
                 callbackUri = callbackUri,
