@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -200,15 +201,29 @@ private fun LinkList(
 @Composable
 private fun TrackLine(label: String, track: SpotifyTrack) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(42.dp).background(Subtle, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-            SongIcon(UiGlyph.DISC, Sage)
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        TrackArtwork(track.albumArtUrl, Modifier.size(48.dp))
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(label, color = Sage, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             Text(track.name, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Text(track.artists.joinToString(", "), color = MutedInk, fontSize = 13.sp)
+            SpotifyTrackLink(track.uri)
         }
     }
+}
+
+@Composable
+private fun SpotifyTrackLink(uri: String) {
+    val id = spotifyTrackId(uri) ?: return
+    val handler = LocalUriHandler.current
+    Text(
+        "Open in Spotify ↗",
+        color = Sage,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.clickable(role = Role.Button) {
+            handler.openUri("https://open.spotify.com/track/" + id)
+        }.padding(vertical = 5.dp)
+    )
 }
 
 private data class TrackDraft(
@@ -301,8 +316,11 @@ private fun TrackPicker(
         Text(label, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         if (draft.uri.isNotBlank()) {
             Box(Modifier.fillMaxWidth().background(Subtle, RoundedCornerShape(12.dp)).padding(12.dp)) {
-                Text((draft.name.ifBlank { "Track selected" }) + if (draft.artist.isBlank()) "" else " · " + draft.artist,
-                    color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text((draft.name.ifBlank { "Track selected" }) + if (draft.artist.isBlank()) "" else " · " + draft.artist,
+                        color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    SpotifyTrackLink(draft.uri)
+                }
             }
         }
         if (connected) {
@@ -337,25 +355,30 @@ private fun TrackPicker(
         }
         message?.let { Text(it, color = MutedInk, fontSize = 13.sp) }
         results.forEach { track ->
-            Row(
+            Column(
                 Modifier.fillMaxWidth().background(Card, RoundedCornerShape(12.dp))
-                    .border(1.dp, Outline, RoundedCornerShape(12.dp))
-                    .clickable(role = Role.Button) {
+                    .border(1.dp, Outline, RoundedCornerShape(12.dp)).padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().clickable(role = Role.Button) {
                         onChange(TrackDraft.from(track))
                         results = emptyList()
                         query = ""
                         message = null
                         manual = false
-                    }.padding(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                SongIcon(UiGlyph.MUSIC, Sage)
-                Column(Modifier.weight(1f)) {
-                    Text(track.name, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    Text(track.artists.joinToString(", "), color = MutedInk, fontSize = 12.sp)
+                    }.padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TrackArtwork(track.albumArtUrl, Modifier.size(44.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(track.name, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text(track.artists.joinToString(", "), color = MutedInk, fontSize = 12.sp)
+                    }
+                    Text("Select", color = Sage, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
-                Text("Select", color = Sage, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                SpotifyTrackLink(track.uri)
             }
         }
         ActionButton(if (manual) "Hide manual entry" else "Enter details manually",
