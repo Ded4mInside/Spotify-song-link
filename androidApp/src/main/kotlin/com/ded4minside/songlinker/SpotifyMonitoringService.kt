@@ -45,7 +45,11 @@ class SpotifyMonitoringService : Service() {
                 return START_NOT_STICKY
             }
             else -> {
-                if (Build.VERSION.SDK_INT >= 34) {\n                    startForeground(NOTIFICATION_ID, notification("Monitoring Spotify playback"), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)\n                } else {\n                    startForeground(NOTIFICATION_ID, notification("Monitoring Spotify playback"))\n                }
+                if (Build.VERSION.SDK_INT >= 34) {
+                    startForeground(NOTIFICATION_ID, notification("Monitoring Spotify playback"), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+                } else {
+                    startForeground(NOTIFICATION_ID, notification("Monitoring Spotify playback"))
+                }
                 if (monitoringJob?.isActive != true) startMonitoring()
             }
         }
