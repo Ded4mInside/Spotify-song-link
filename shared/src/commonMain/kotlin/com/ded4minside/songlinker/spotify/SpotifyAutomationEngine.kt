@@ -33,13 +33,14 @@ class SpotifyAutomationEngine(
 ) {
     private val recentlyQueued = mutableMapOf<String, Long>()
     private var retryNotBeforeMillis = 0L
+    private var transientFailureCount = 0
     private var attemptsLoaded = false
 
     suspend fun pollOnce(): AutomationPollReport {
         val startedAt = nowMillis()
         if (startedAt < retryNotBeforeMillis) {
             val seconds = ((retryNotBeforeMillis - startedAt) + 999L) / 1000L
-            return AutomationPollReport(statusMessage = "Spotify rate limit · retrying in $seconds seconds.")
+            return AutomationPollReport(statusMessage = "Spotify is temporarily unavailable · retrying in $seconds seconds.")
         }
 
         if (!attemptsLoaded) {
@@ -97,6 +98,7 @@ class SpotifyAutomationEngine(
         } catch (error: SpotifyApiException) {
             if (error.statusCode != 401) {
                 applyRateLimit(error)
+                if (error.statusCode in 500..599) applyTransientBackoff()
                 return AutomationPollReport(statusMessage = error.message ?: "Could not read Spotify playback.")
             }
             tokens = try {
@@ -112,25 +114,33 @@ class SpotifyAutomationEngine(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (retryError: Exception) {
-                if (retryError is SpotifyApiException) applyRateLimit(retryError)
+                if (retryError is SpotifyApiException) {
+                    applyRateLimit(retryError)
+                    if (retryError.statusCode in 500..599) applyTransientBackoff()
+                } else {
+                    applyTransientBackoff()
+                }
                 return AutomationPollReport(statusMessage = retryError.message ?: "Could not read Spotify playback after refreshing the session.")
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
+            applyTransientBackoff()
             return AutomationPollReport(statusMessage = error.message ?: "Could not read Spotify playback.")
-        } ?: return AutomationPollReport(statusMessage = "No Spotify track is currently playing.")
+        } ?: run {
+            resetTransientBackoff()
+            return AutomationPollReport(statusMessage = "No Spotify track is currently playing.")
+        }
 
         val currentId = snapshot.queue.currentTrackId
-        if (currentId == null) return AutomationPollReport(
-            isPlaying = snapshot.isPlaying,
-            statusMessage = "No track is currently playing."
-        )
-        if (!snapshot.isPlaying) return AutomationPollReport(
-            currentTrackId = currentId,
-            isPlaying = false,
-            statusMessage = "Playback is paused."
-        )
+        if (currentId == null) {
+            resetTransientBackoff()
+            return AutomationPollReport(isPlaying = snapshot.isPlaying, statusMessage = "No track is currently playing.")
+        }
+        if (!snapshot.isPlaying) {
+            resetTransientBackoff()
+            return AutomationPollReport(currentTrackId = currentId, isPlaying = false, statusMessage = "Playback is paused.")
+        }
 
         val now = nowMillis()
         val links = try {
@@ -176,7 +186,12 @@ class SpotifyAutomationEngine(
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (retryError: Exception) {
-                        if (retryError is SpotifyApiException) applyRateLimit(retryError)
+                        if (retryError is SpotifyApiException) {
+                            applyRateLimit(retryError)
+                            if (retryError.statusCode in 500..599) applyTransientBackoff()
+                        } else {
+                            applyTransientBackoff()
+                        }
                         if (retryError is SpotifyApiException && (
                                 retryError.statusCode == 429 ||
                                 (retryError.statusCode in 400..499 && retryError.statusCode != 408)
@@ -192,6 +207,7 @@ class SpotifyAutomationEngine(
                     }
                 }
                 applyRateLimit(error)
+                if (error.statusCode in 500..599) applyTransientBackoff()
                 if (error.statusCode == 429 || (error.statusCode in 400..499 && error.statusCode != 408)) {
                     recentlyQueued.remove(key)
                     persistAttemptsBestEffort()
@@ -200,6 +216,7 @@ class SpotifyAutomationEngine(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
+                applyTransientBackoff()
                 // Unknown transport/server failures keep the cooldown to avoid
                 // duplicating a queue command that Spotify may already have accepted.
                 return AutomationPollReport(
@@ -209,12 +226,30 @@ class SpotifyAutomationEngine(
             }
         }
 
+        resetTransientBackoff()
         return AutomationPollReport(
             currentId,
             true,
             added,
             if (added.isEmpty()) "Monitoring · no queue changes needed." else "Added ${added.size} follow-up track(s) to Spotify's queue."
         )
+    }
+
+    private fun applyTransientBackoff() {
+        val seconds = when (transientFailureCount.coerceAtMost(4)) {
+            0 -> 5L
+            1 -> 10L
+            2 -> 20L
+            3 -> 40L
+            else -> 60L
+        }
+        transientFailureCount = (transientFailureCount + 1).coerceAtMost(5)
+        retryNotBeforeMillis = nowMillis() + seconds * 1_000L
+    }
+
+    private fun resetTransientBackoff() {
+        transientFailureCount = 0
+        retryNotBeforeMillis = 0L
     }
 
     private suspend fun persistAttemptsBestEffort() {
