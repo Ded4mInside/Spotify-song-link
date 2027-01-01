@@ -37,11 +37,6 @@ private class AndroidSongLinkStorage(context: Context) : SongLinkTextStorage {
         }
     }
 
-    override fun onNewIntent(intent: android.content.Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        callbackUri = intent.data?.toString()
-    }
 }
 
 class MainActivity : ComponentActivity() {
@@ -54,5 +49,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             App(repository = repository, spotifySettings = AndroidSpotifyClientSettingsStorage(this@MainActivity), authLauncher = AndroidSpotifyAuthorizationLauncher(this@MainActivity), callbackUri = callbackUri, nowMillis = { System.currentTimeMillis() })
         }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        callbackUri = intent.data?.toString()
     }
 }
