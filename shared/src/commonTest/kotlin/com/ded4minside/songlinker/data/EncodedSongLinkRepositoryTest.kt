@@ -68,6 +68,35 @@ class EncodedSongLinkRepositoryTest {
     }
 
     @Test
+    fun replaceAllReplacesTheWholeCollection() {
+        val storage = MemoryStorage()
+        val repository = EncodedSongLinkRepository(storage)
+        runSuspend {
+            repository.upsert(link("old"))
+            repository.replaceAll(listOf(link("new-1"), link("new-2", enabled = false)))
+            assertEquals(listOf(link("new-1"), link("new-2", enabled = false)), repository.getAll())
+        }
+    }
+
+    @Test
+    fun invalidRestoreLeavesExistingDataUntouched() {
+        val storage = MemoryStorage()
+        val repository = EncodedSongLinkRepository(storage)
+        runSuspend {
+            repository.upsert(link("keep"))
+            val originalDocument = storage.value
+            val invalid = link("bad").copy(
+                followUpTrack = link("bad").primaryTrack
+            )
+            assertFailsWith<IllegalArgumentException> {
+                repository.replaceAll(listOf(invalid))
+            }
+            assertEquals(originalDocument, storage.value)
+            assertEquals(listOf(link("keep")), repository.getAll())
+        }
+    }
+
+    @Test
     fun reloadsDataFromTheStorageDocument() {
         val storage = MemoryStorage()
         runSuspend {
