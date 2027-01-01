@@ -67,7 +67,7 @@
 - [x] Implement playback observation with configurable polling and Retry-After backoff.
 - [x] Match the current track against enabled primary tracks.
 - [x] Queue the associated follow-up track.
-- [x] Prevent immediate duplicate attempts across repeated polls and uncertain network outcomes with a conservative in-memory cooldown (the cooldown resets on app restart; the live queue is rechecked).
+- [x] Prevent immediate duplicate attempts across repeated polls, uncertain network outcomes, and app restarts with a persisted local cooldown; recheck the live queue before each enqueue.
 - [x] Inspect the live queue before enqueueing and reconcile against the first three upcoming positions.
 - [x] Define and test deterministic behaviour when multiple links match.
 - [ ] Add structured diagnostics without logging tokens or sensitive data.
