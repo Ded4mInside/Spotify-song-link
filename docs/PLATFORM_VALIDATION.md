@@ -45,7 +45,7 @@ Official references:
 
 GitHub Actions has successfully built the Android debug APK (including shared unit tests) and Windows MSI on earlier foundation revisions. Every subsequent feature change must be validated against the latest branch head; do not treat an earlier successful build as proof that the current revision builds.
 
-The current implementation includes a user-started Android `specialUse` foreground service. Android's special-use foreground-service policy is restrictive and may require Play Console declarations/review for Play distribution. A successful local/CI build does not imply policy approval. The service is deliberately user-started and is not automatically started at boot.
+The current implementation includes a user-started Android `specialUse` foreground service. Android's special-use foreground-service policy is restrictive and may require Play Console declarations/review for Play distribution. A successful local/CI build does not imply policy approval. The service starts only on user action by default. An opt-in boot receiver can start it after reboot when a Spotify connection exists and Android permits the start. Verify this on a physical device.
 
 Windows launch-at-sign-in is optional and uses the current user's Run registry key. It is enabled only when running from the packaged Song Linker launcher; it does not start monitoring automatically.
 
