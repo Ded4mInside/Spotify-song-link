@@ -8,7 +8,7 @@ A .songlink backup contains the saved links and track metadata. It excludes Spot
 
 ## Network requests
 
-Connecting opens Spotify's authorization page in the system browser. The app contacts Spotify to exchange and refresh tokens, search the catalog, read playback and queue state, and add follow-up tracks when monitoring is enabled. Spotify processes these requests under its own policies. The project has no permanent cloud backend.
+Connecting opens Spotify's authorization page in the system browser. The app contacts Spotify to exchange and refresh tokens, search the catalog, read playback and queue state, and add follow-up tracks when monitoring is enabled. Track artwork is loaded from Spotify's image CDN and cached only in memory for the current session. Spotify processes these requests under its own policies. The project has no permanent cloud backend.
 
 ## Troubleshooting
 
