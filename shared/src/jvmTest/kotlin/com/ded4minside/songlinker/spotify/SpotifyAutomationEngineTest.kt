@@ -99,6 +99,28 @@ class SpotifyAutomationEngineTest {
     }
 
     @Test
+    fun duplicateCooldownSurvivesEngineRestart(): Unit = runBlocking {
+        val settings = FakeSettings()
+        val firstGateway = FakeGateway().apply {
+            failNextAdd = IllegalStateException("socket timeout")
+        }
+        val firstEngine = SpotifyAutomationEngine(
+            FakeRepository(listOf(link)), settings, { 100_000L },
+            duplicateCooldownMillis = 30_000L, playback = firstGateway
+        )
+        firstEngine.pollOnce()
+        assertEquals(1, firstGateway.addAttempts)
+
+        val restartedGateway = FakeGateway()
+        val restartedEngine = SpotifyAutomationEngine(
+            FakeRepository(listOf(link)), settings, { 101_000L },
+            duplicateCooldownMillis = 30_000L, playback = restartedGateway
+        )
+        assertEquals(emptyList(), restartedEngine.pollOnce().queuedTrackIds)
+        assertEquals(0, restartedGateway.addAttempts)
+    }
+
+    @Test
     fun honoursRetryAfterBeforePollingAgain(): Unit = runBlocking {
         var now = 100_000L
         val gateway = FakeGateway().apply {
@@ -150,6 +172,7 @@ class SpotifyAutomationEngineTest {
     private class FakeSettings : SpotifyClientSettingsStorage {
         private val tokens = SpotifyTokens("old-access", "old-refresh", Long.MAX_VALUE)
         var savedTokens: SpotifyTokens? = null
+        private val queueAttempts = mutableMapOf<String, Long>()
         override suspend fun readClientId() = "client-id"
         override suspend fun writeClientId(clientId: String) = Unit
         override suspend fun savePendingAuthorization(state: String, verifier: String) = Unit
@@ -158,6 +181,11 @@ class SpotifyAutomationEngineTest {
         override suspend fun saveTokens(tokens: SpotifyTokens) { savedTokens = tokens }
         override suspend fun readTokens() = tokens
         override suspend fun clearTokens() = Unit
+        override suspend fun readQueueAttemptTimes() = queueAttempts.toMap()
+        override suspend fun writeQueueAttemptTimes(attempts: Map<String, Long>) {
+            queueAttempts.clear()
+            queueAttempts.putAll(attempts)
+        }
     }
 
     private class FakeGateway : SpotifyPlaybackGateway {
