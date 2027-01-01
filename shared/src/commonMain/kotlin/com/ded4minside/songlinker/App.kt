@@ -15,6 +15,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -52,17 +55,61 @@ private enum class AppTab(val label: String) {
     SETTINGS("Settings")
 }
 
-private val Sage = Color(0xFF718879)
-private val Ink = Color(0xFF26312D)
-private val MutedInk = Color(0xFF758078)
-private val Canvas = Color(0xFFF6F5F0)
-private val Card = Color(0xFFFFFFFF)
-private val WarningBackground = Color(0xFFF3EBDD)
-private val WarningInk = Color(0xFF735A37)
+private enum class AppTheme(val label: String) {
+    SYSTEM("System"),
+    LIGHT("Light"),
+    DARK("Dark")
+}
+
+private data class AppPalette(
+    val sage: Color,
+    val ink: Color,
+    val mutedInk: Color,
+    val canvas: Color,
+    val card: Color,
+    val warningBackground: Color,
+    val warningInk: Color
+)
+
+private val LightPalette = AppPalette(
+    sage = Color(0xFF718879),
+    ink = Color(0xFF26312D),
+    mutedInk = Color(0xFF758078),
+    canvas = Color(0xFFF6F5F0),
+    card = Color(0xFFFFFFFF),
+    warningBackground = Color(0xFFF3EBDD),
+    warningInk = Color(0xFF735A37)
+)
+
+private val DarkPalette = AppPalette(
+    sage = Color(0xFF9AB5A2),
+    ink = Color(0xFFE8EEE9),
+    mutedInk = Color(0xFFA3ADA6),
+    canvas = Color(0xFF171D1A),
+    card = Color(0xFF242D28),
+    warningBackground = Color(0xFF3A3327),
+    warningInk = Color(0xFFE0C99E)
+)
+
+private val LocalPalette = staticCompositionLocalOf { LightPalette }
+private val Sage: Color @Composable get() = LocalPalette.current.sage
+private val Ink: Color @Composable get() = LocalPalette.current.ink
+private val MutedInk: Color @Composable get() = LocalPalette.current.mutedInk
+private val Canvas: Color @Composable get() = LocalPalette.current.canvas
+private val Card: Color @Composable get() = LocalPalette.current.card
+private val WarningBackground: Color @Composable get() = LocalPalette.current.warningBackground
+private val WarningInk: Color @Composable get() = LocalPalette.current.warningInk
 
 @Composable
 fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsStorage, authLauncher: SpotifyAuthorizationLauncher, callbackUri: String? = null, nowMillis: () -> Long, monitoringController: MonitoringController? = null) {
     var selectedTab by remember { mutableStateOf(AppTab.HOME) }
+    var selectedTheme by remember { mutableStateOf(AppTheme.SYSTEM) }
+    val darkTheme = when (selectedTheme) {
+        AppTheme.SYSTEM -> isSystemInDarkTheme()
+        AppTheme.LIGHT -> false
+        AppTheme.DARK -> true
+    }
+    val palette = if (darkTheme) DarkPalette else LightPalette
     var links by remember { mutableStateOf<List<SongLink>>(emptyList()) }
     var storageMessage by remember { mutableStateOf<String?>(null) }
     var spotifyClientId by remember { mutableStateOf("") }
@@ -106,6 +153,7 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
             .onFailure { storageMessage = "Could not load saved links: ${it.message ?: "unknown error"}" }
     }
 
+    CompositionLocalProvider(LocalPalette provides palette) {
     Box(modifier = Modifier.fillMaxSize().background(Canvas)) {
         Column(modifier = Modifier.fillMaxSize()) {
             Header()
@@ -194,6 +242,8 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
                         }
                     )
                     AppTab.SETTINGS -> SettingsScreen(
+                        theme = selectedTheme,
+                        onThemeChange = { selectedTheme = it },
                         clientId = spotifyClientId,
                         message = settingsMessage,
                         connected = spotifyConnected,
@@ -243,6 +293,7 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
                 onSelect = { selectedTab = it }
             )
         }
+    }
     }
 }
 
@@ -404,6 +455,8 @@ private fun StatCard(value: String, label: String, modifier: Modifier = Modifier
 
 @Composable
 private fun SettingsScreen(
+    theme: AppTheme,
+    onThemeChange: (AppTheme) -> Unit,
     clientId: String,
     message: String?,
     connected: Boolean,
@@ -417,7 +470,7 @@ private fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text("Settings", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.SemiBold)
-        SettingsRow("Appearance", "Light, dark and system themes")
+        ThemeSelector(theme, onThemeChange)
         Column(
             modifier = Modifier.fillMaxWidth()
                 .background(Card, RoundedCornerShape(16.dp))
@@ -455,6 +508,35 @@ private fun SettingsScreen(
         SettingsRow("Monitoring", "Not running")
         SettingsRow("About", "Song Linker · Version 0.1.0")
         PremiumWarning()
+    }
+}
+
+@Composable
+private fun ThemeSelector(selected: AppTheme, onSelect: (AppTheme) -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth()
+            .background(Card, RoundedCornerShape(16.dp))
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text("Appearance", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text("Choose how Song Linker looks.", color = MutedInk, fontSize = 13.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AppTheme.entries.forEach { option ->
+                val active = selected == option
+                Text(
+                    text = (if (active) "✓ " else "") + option.label,
+                    color = if (active) Color.White else Ink,
+                    fontSize = 13.sp,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                    modifier = Modifier.weight(1f)
+                        .background(if (active) Sage else Canvas, RoundedCornerShape(10.dp))
+                        .clickable { onSelect(option) }
+                        .padding(horizontal = 10.dp, vertical = 11.dp),
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
     }
 }
 
