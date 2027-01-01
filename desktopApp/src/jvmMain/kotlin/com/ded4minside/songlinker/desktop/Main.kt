@@ -97,6 +97,7 @@ fun main(args: Array<String>) = application {
         ) {
             App(
                 repository = repository,
+                backupController = DesktopSongLinkBackupController(),
                 spotifySettings = spotifySettings,
                 authLauncher = DesktopSpotifyAuthorizationLauncher(),
                 callbackUri = callbackUri,
