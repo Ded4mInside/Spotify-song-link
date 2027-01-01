@@ -64,7 +64,7 @@ object SpotifyOAuthCallback {
         return try {
             val tokens = exchangeCode(clientId, code, pending.verifier, nowEpochMillis)
             storage.saveTokens(tokens)
-            storage.clearPendingAuthorization()
+            clearPendingSafely(storage)
             SpotifyCallbackResult.Connected
         } catch (cancelled: CancellationException) {
             throw cancelled
