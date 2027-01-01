@@ -16,9 +16,9 @@ The Home screen starts or stops monitoring only after an explicit user action. T
 ## Duplicate protection and limits
 
 - Follow-up candidates are deterministic and deduplicated by track ID.
-- The app records a 30-second local cooldown before attempting a queue write. This prevents immediate retries if the network times out after Spotify may already have accepted the command. It is an in-memory safeguard and resets when the app process restarts.
+- The app records a 30-second local cooldown before attempting a queue write and persists it in platform-local settings. This prevents immediate retries if the network times out after Spotify may already have accepted the command, including across an app restart. Expired attempt records are pruned automatically.
 - The next poll checks Spotify's actual queue again. If a user clears a follow-up manually, the app can add it again after the cooldown, provided the follow-up is no longer in the first three queue positions.
-- Spotify does not provide an exactly-once queue insertion guarantee. If a request times out after Spotify accepted it, the app cannot know with certainty whether the item was added. The cooldown reduces accidental repeats but cannot eliminate every ambiguous network outcome.
+- Spotify does not provide an exactly-once queue insertion guarantee. If a request times out after Spotify accepted it, the app cannot know with certainty whether the item was added. The persisted cooldown reduces accidental repeats but cannot eliminate every ambiguous network outcome; it may conservatively delay a retry for up to 30 seconds even if Spotify did not accept the original request.
 - HTTP 429 responses honour Spotify's `Retry-After` header before another API poll.
 - HTTP 403 responses are surfaced as playback access / Premium eligibility errors. Queue insertion requires Spotify Premium.
 - No playback command is issued to start, pause, skip, or transfer audio.
