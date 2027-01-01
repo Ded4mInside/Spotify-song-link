@@ -118,7 +118,9 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
                         isMonitoring = isMonitoring,
                         automationMessage = automationMessage,
                         onStartMonitoring = {
-                            if (monitoringJob == null && spotifyConnected) {
+                            if (!spotifyConnected) {
+                                automationMessage = "Connect Spotify in Settings before starting monitoring."
+                            } else if (monitoringJob == null) {
                                 isMonitoring = true
                                 automationMessage = "Connecting to Spotify playback…"
                                 monitoringJob = scope.launch {
@@ -179,6 +181,10 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
                         message = settingsMessage,
                         connected = spotifyConnected,
                         onDisconnect = {
+                            monitoringJob?.cancel()
+                            monitoringJob = null
+                            isMonitoring = false
+                            automationMessage = "Monitoring stopped because Spotify was disconnected."
                             scope.launch {
                                 spotifySettings.clearTokens()
                                 spotifyConnected = false
