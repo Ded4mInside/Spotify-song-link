@@ -16,13 +16,18 @@ class SpotifyApiException(
     message: String
 ) : Exception(message)
 
-object SpotifyPlaybackClient {
-    suspend fun getSnapshot(accessToken: String): SpotifyPlaybackSnapshot? {
+interface SpotifyPlaybackGateway {
+    suspend fun getSnapshot(accessToken: String): SpotifyPlaybackSnapshot?
+    suspend fun addToQueue(accessToken: String, trackUri: String)
+}
+
+object SpotifyPlaybackClient : SpotifyPlaybackGateway {
+    override suspend fun getSnapshot(accessToken: String): SpotifyPlaybackSnapshot? {
         require(accessToken.isNotBlank())
         return withContext(Dispatchers.IO) { requestSpotifyPlaybackSnapshot(accessToken) }
     }
 
-    suspend fun addToQueue(accessToken: String, trackUri: String) {
+    override suspend fun addToQueue(accessToken: String, trackUri: String) {
         require(accessToken.isNotBlank())
         require(trackUri.startsWith("spotify:track:"))
         withContext(Dispatchers.IO) { requestSpotifyAddToQueue(accessToken, trackUri) }
