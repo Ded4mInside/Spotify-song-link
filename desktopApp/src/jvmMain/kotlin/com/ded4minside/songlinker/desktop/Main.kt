@@ -5,6 +5,7 @@ import androidx.compose.ui.window.application
 import com.ded4minside.songlinker.App
 import com.ded4minside.songlinker.data.EncodedSongLinkRepository
 import com.ded4minside.songlinker.data.SongLinkTextStorage
+import com.ded4minside.songlinker.spotify.auth.DesktopSpotifyClientSettingsStorage
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -41,6 +42,6 @@ fun main() = application {
         onCloseRequest = ::exitApplication,
         title = "Song Linker"
     ) {
-        App(repository = repository, nowMillis = { System.currentTimeMillis() })
+        App(repository = repository, spotifySettings = DesktopSpotifyClientSettingsStorage(), nowMillis = { System.currentTimeMillis() })
     }
 }
