@@ -36,7 +36,7 @@ These are three separate links. The apparent sequence emerges because one link's
 
 ## Project status
 
-**Foundation build verified; Spotify integration remains in development.** The repository contains Android and Windows entry points, a shared Compose UI shell, local link persistence, the independent two-track link model, validation, deterministic queue planning, and automated tests. GitHub Actions successfully built the Android debug APK and Windows MSI on the development branch. OAuth, Spotify catalog search, live playback polling, and platform background workers are not implemented yet.
+**Spotify sign-in implementation is in progress.** The repository contains Android and Windows entry points, local link persistence, the independent two-track link model, validation, deterministic queue planning, PKCE authorization, callback state validation, token exchange and refresh, and platform-protected token storage. Android and Windows OAuth callback routing have been implemented, but the latest changes still require CI verification and real-account testing. Spotify catalog search, live playback polling, and platform background workers remain to be implemented.
 
 See:
 - [Product specification](docs/PRODUCT_SPEC.md)
@@ -58,7 +58,7 @@ Each person using Song Linker must create and own a Spotify Developer app and en
 4. Paste the Client ID into Song Linker's Spotify setup screen.
 5. Complete Spotify sign-in in the browser when Song Linker opens the authorization flow.
 
-Song Linker uses Authorization Code with PKCE. **Only the Client ID is entered into the app. Never enter or share the app's Client Secret**; native apps must not embed it. The app will provide the exact redirect URI that must be registered in the Spotify Dashboard before OAuth can work.
+Song Linker uses Authorization Code with PKCE. **Only the Client ID is entered into the app. Never enter or share the app's Client Secret**; native apps must not embed it. Register `songlinker://spotify/callback` as the redirect URI in your Spotify Developer Dashboard before OAuth can work.
 
 > **Spotify Premium required:** every listener needs Spotify Premium for automatic queueing. Creating a Developer app does not remove this requirement.
 
@@ -72,7 +72,7 @@ CI commands:
 - Android debug APK: `gradle :androidApp:assembleDebug`
 - Windows MSI (on a Windows runner): `gradle :desktopApp:packageMsi`
 
-The GitHub Actions workflow installs Gradle 9.6.1 and JDK 17. The first CI run is still required to verify the build configuration.
+The GitHub Actions workflow installs Gradle 9.6.1 and JDK 17. GitHub Actions builds the Android debug APK and Windows MSI. Check the Actions page for the latest build status.
 
 ## Security
 
