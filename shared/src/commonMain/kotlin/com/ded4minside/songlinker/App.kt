@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +40,10 @@ import com.ded4minside.songlinker.spotify.auth.SpotifyOAuthCallback
 import com.ded4minside.songlinker.spotify.auth.SpotifyCallbackResult
 import com.ded4minside.songlinker.spotify.auth.SpotifyTokenClient
 import com.ded4minside.songlinker.spotify.auth.SpotifyCatalogClient
+import com.ded4minside.songlinker.spotify.SpotifyAutomationEngine
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 private enum class AppTab(val label: String) {
@@ -63,7 +68,12 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
     var spotifyClientId by remember { mutableStateOf("") }
     var settingsMessage by remember { mutableStateOf<String?>(null) }
     var spotifyConnected by remember { mutableStateOf(false) }
+    var isMonitoring by remember { mutableStateOf(false) }
+    var automationMessage by remember { mutableStateOf("Monitoring is stopped.") }
+    var monitoringJob by remember { mutableStateOf<Job?>(null) }
     val scope = rememberCoroutineScope()
+    val automationEngine = remember(repository, spotifySettings) { SpotifyAutomationEngine(repository, spotifySettings, nowMillis) }
+    DisposableEffect(Unit) { onDispose { monitoringJob?.cancel() } }
 
     LaunchedEffect(spotifySettings) {
         runCatching {
@@ -102,7 +112,31 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
 
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 when (selectedTab) {
-                    AppTab.HOME -> HomeScreen(links.size, spotifyConnected)
+                    AppTab.HOME -> HomeScreen(
+                        savedLinkCount = links.size,
+                        spotifyConnected = spotifyConnected,
+                        isMonitoring = isMonitoring,
+                        automationMessage = automationMessage,
+                        onStartMonitoring = {
+                            if (monitoringJob == null && spotifyConnected) {
+                                isMonitoring = true
+                                automationMessage = "Connecting to Spotify playback…"
+                                monitoringJob = scope.launch {
+                                    while (isActive) {
+                                        val report = automationEngine.pollOnce()
+                                        automationMessage = report.statusMessage
+                                        delay(5_000L)
+                                    }
+                                }
+                            }
+                        },
+                        onStopMonitoring = {
+                            monitoringJob?.cancel()
+                            monitoringJob = null
+                            isMonitoring = false
+                            automationMessage = "Monitoring is stopped."
+                        }
+                    )
                     AppTab.LINKS -> LinksManagerScreen(
                         links = links,
                         onSave = { link ->
@@ -245,7 +279,14 @@ private fun Header() {
 }
 
 @Composable
-private fun HomeScreen(savedLinkCount: Int, spotifyConnected: Boolean) {
+private fun HomeScreen(
+    savedLinkCount: Int,
+    spotifyConnected: Boolean,
+    isMonitoring: Boolean,
+    automationMessage: String,
+    onStartMonitoring: () -> Unit,
+    onStopMonitoring: () -> Unit
+) {
     Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -261,14 +302,14 @@ private fun HomeScreen(savedLinkCount: Int, spotifyConnected: Boolean) {
             Text(if (spotifyConnected) "Spotify connected" else "Not connected", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                if (spotifyConnected) "Your Spotify account is connected. Playback monitoring will be available after the automation engine is completed." else "Connect your Spotify account to prepare Song Linker. Add your Spotify Client ID in Settings to begin.",
+                if (spotifyConnected) "Your Spotify account is connected. Start monitoring to check playback and add enabled follow-up tracks to your queue." else "Connect your Spotify account to prepare Song Linker. Add your Spotify Client ID in Settings to begin.",
                 color = MutedInk,
                 fontSize = 14.sp,
                 lineHeight = 21.sp
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                if (spotifyConnected) "Account ready · Monitoring not started" else "Set up Spotify in Settings",
+                if (isMonitoring) "Monitoring is active · Checks every 5 seconds" else if (spotifyConnected) "Account ready · Monitoring stopped" else "Set up Spotify in Settings",
                 color = Sage,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold
@@ -276,8 +317,19 @@ private fun HomeScreen(savedLinkCount: Int, spotifyConnected: Boolean) {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             StatCard(savedLinkCount.toString(), "Saved links", Modifier.weight(1f))
-            StatCard("OFF", "Monitoring", Modifier.weight(1f))
+            StatCard(if (isMonitoring) "ON" else "OFF", "Monitoring", Modifier.weight(1f))
         }
+        Text(
+            if (isMonitoring) "Stop monitoring" else "Start monitoring",
+            color = Color.White,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.fillMaxWidth().background(if (isMonitoring) Color(0xFF8B6C63) else Sage, RoundedCornerShape(12.dp))
+                .clickable(onClick = if (isMonitoring) onStopMonitoring else onStartMonitoring)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            textAlign = TextAlign.Center
+        )
+        Text(automationMessage, color = MutedInk, fontSize = 12.sp, lineHeight = 18.sp)
         Text(
             "Your music, connected by you.",
             color = MutedInk,
