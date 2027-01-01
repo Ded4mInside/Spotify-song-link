@@ -61,7 +61,7 @@ private val WarningBackground = Color(0xFFF3EBDD)
 private val WarningInk = Color(0xFF735A37)
 
 @Composable
-fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsStorage, authLauncher: SpotifyAuthorizationLauncher, callbackUri: String? = null, nowMillis: () -> Long) {
+fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsStorage, authLauncher: SpotifyAuthorizationLauncher, callbackUri: String? = null, nowMillis: () -> Long, monitoringController: MonitoringController? = null) {
     var selectedTab by remember { mutableStateOf(AppTab.HOME) }
     var links by remember { mutableStateOf<List<SongLink>>(emptyList()) }
     var storageMessage by remember { mutableStateOf<String?>(null) }
@@ -120,19 +120,36 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
                         onStartMonitoring = {
                             if (!spotifyConnected) {
                                 automationMessage = "Connect Spotify in Settings before starting monitoring."
-                            } else if (monitoringJob == null) {
-                                isMonitoring = true
-                                automationMessage = "Connecting to Spotify playback…"
-                                monitoringJob = scope.launch {
-                                    while (isActive) {
-                                        val report = automationEngine.pollOnce()
-                                        automationMessage = report.statusMessage
-                                        delay(5_000L)
+                            } else if (!isMonitoring) {
+                                if (monitoringController != null) {
+                                    runCatching { monitoringController.start() }
+                                        .onSuccess {
+                                            isMonitoring = true
+                                            automationMessage = "Background monitoring started. Use the persistent notification to stop it."
+                                        }
+                                        .onFailure {
+                                            automationMessage = it.message ?: "Could not start background monitoring."
+                                        }
+                                } else {
+                                    isMonitoring = true
+                                    automationMessage = "Connecting to Spotify playback…"
+                                    monitoringJob = scope.launch {
+                                        while (isActive) {
+                                            automationMessage = try {
+                                                automationEngine.pollOnce().statusMessage
+                                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                                throw cancelled
+                                            } catch (_: Exception) {
+                                                "Connection issue · retrying in 5 seconds."
+                                            }
+                                            delay(5_000L)
+                                        }
                                     }
                                 }
                             }
                         },
                         onStopMonitoring = {
+                            monitoringController?.stop()
                             monitoringJob?.cancel()
                             monitoringJob = null
                             isMonitoring = false
@@ -181,6 +198,7 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
                         message = settingsMessage,
                         connected = spotifyConnected,
                         onDisconnect = {
+                            monitoringController?.stop()
                             monitoringJob?.cancel()
                             monitoringJob = null
                             isMonitoring = false
