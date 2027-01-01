@@ -132,6 +132,11 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
         launchAtStartup = runCatching { startupController?.isEnabled() == true }.getOrDefault(false)
     }
 
+    LaunchedEffect(monitoringController) {
+        isMonitoring = monitoringController?.isRunning == true
+        if (isMonitoring) automationMessage = "Background monitoring is running."
+    }
+
     LaunchedEffect(spotifySettings) {
         runCatching {
             spotifyClientId = spotifySettings.readClientId().orEmpty()
