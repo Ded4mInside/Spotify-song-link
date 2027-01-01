@@ -19,7 +19,7 @@ class DesktopMonitoringController(
     settings: SpotifyClientSettingsStorage
 ) : MonitoringController {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val engine = SpotifyAutomationEngine(repository, settings) { System.currentTimeMillis() }
+    private val engine = SpotifyAutomationEngine(repository, settings, nowMillis = { System.currentTimeMillis() })
     private var worker: Job? = null
 
     override fun start() {
