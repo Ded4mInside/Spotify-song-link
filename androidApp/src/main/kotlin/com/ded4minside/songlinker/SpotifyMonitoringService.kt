@@ -135,6 +135,7 @@ class SpotifyMonitoringService : Service() {
 
     private fun updateNotification(message: String) {
         getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .putString(KEY_STATUS, message)
             .putLong(KEY_HEARTBEAT, System.currentTimeMillis())
             .apply()
         getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(message))
@@ -168,6 +169,7 @@ class SpotifyMonitoringService : Service() {
         internal const val PREFS_NAME = "song_linker_monitoring_state"
         internal const val KEY_RUNNING = "running"
         internal const val KEY_HEARTBEAT = "heartbeat"
+        internal const val KEY_STATUS = "status"
         private const val CHANNEL_ID = "song_linker_monitoring"
         private const val NOTIFICATION_ID = 4102
         private const val POLL_INTERVAL_MILLIS = 5_000L
@@ -175,6 +177,9 @@ class SpotifyMonitoringService : Service() {
 }
 
 class AndroidMonitoringController(private val context: Context) : MonitoringController {
+    override val statusMessage: String?
+        get() = context.getSharedPreferences(SpotifyMonitoringService.PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(SpotifyMonitoringService.KEY_STATUS, null)
     override val isRunning: Boolean
         get() {
             val preferences = context.getSharedPreferences(SpotifyMonitoringService.PREFS_NAME, Context.MODE_PRIVATE)
@@ -191,7 +196,8 @@ class AndroidMonitoringController(private val context: Context) : MonitoringCont
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent)
         else context.startService(intent)
         context.getSharedPreferences(SpotifyMonitoringService.PREFS_NAME, Context.MODE_PRIVATE)
-            .edit().putBoolean(SpotifyMonitoringService.KEY_RUNNING, true).apply()
+            .edit().putBoolean(SpotifyMonitoringService.KEY_RUNNING, true)
+            .remove(SpotifyMonitoringService.KEY_STATUS).apply()
     }
 
     override fun stop() {
