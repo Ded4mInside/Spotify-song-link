@@ -265,12 +265,18 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
                         theme = selectedTheme,
                         onThemeChange = { theme ->
                             selectedTheme = theme
-                            scope.launch { runCatching { spotifySettings.writeTheme(theme.name) } }
+                            scope.launch {
+                                runCatching { spotifySettings.writeTheme(theme.name) }
+                                    .onFailure { settingsMessage = "Could not save appearance preference." }
+                            }
                         },
                         pollingIntervalSeconds = pollingIntervalSeconds,
                         onPollingIntervalChange = { seconds ->
                             pollingIntervalSeconds = seconds
-                            scope.launch { runCatching { spotifySettings.writePollingIntervalSeconds(seconds) } }
+                            scope.launch {
+                                runCatching { spotifySettings.writePollingIntervalSeconds(seconds) }
+                                    .onFailure { settingsMessage = "Could not save monitoring interval." }
+                            }
                         },
                         backupAvailable = backupController != null,
                         startupAvailable = startupController?.isAvailable == true,
