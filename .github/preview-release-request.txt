@@ -1,2 +1,2 @@
-Publish Song Linker 0.1.0 Preview 1 from CI run 53179287468.
+Publish Song Linker 0.1.0 Preview 2 from CI run 53183259886.
 Android debug APK and unsigned Windows MSI are for testing.
