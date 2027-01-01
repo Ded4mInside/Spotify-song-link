@@ -58,6 +58,7 @@ fun main(args: Array<String>) = application {
     val repository = remember { EncodedSongLinkRepository(DesktopSongLinkStorage()) }
     val spotifySettings = remember { DesktopSpotifyClientSettingsStorage() }
     val monitoringController = remember { DesktopMonitoringController(repository, spotifySettings) }
+    val startupController = remember { WindowsStartupController() }
 
     LaunchedEffect(Unit) {
         runCatching { WindowsUriProtocol.registerIfPackaged() }
@@ -98,6 +99,7 @@ fun main(args: Array<String>) = application {
             App(
                 repository = repository,
                 backupController = DesktopSongLinkBackupController(),
+                startupController = startupController,
                 spotifySettings = spotifySettings,
                 authLauncher = DesktopSpotifyAuthorizationLauncher(),
                 callbackUri = callbackUri,
