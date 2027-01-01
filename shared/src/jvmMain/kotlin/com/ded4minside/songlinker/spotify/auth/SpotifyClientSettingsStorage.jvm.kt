@@ -33,4 +33,14 @@ class DesktopSpotifyClientSettingsStorage : SpotifyClientSettingsStorage {
         temporary.writeText(theme, Charsets.UTF_8)
         check(temporary.renameTo(themeFile) || run { themeFile.delete(); temporary.renameTo(themeFile) }) { "Could not save appearance preference." }
     }
+    private val intervalFile = File(System.getProperty("user.home"), ".song-linker/poll-interval.txt")
+    override suspend fun readPollingIntervalSeconds(): Int? = if (intervalFile.isFile) intervalFile.readText(Charsets.UTF_8).trim().toIntOrNull() else null
+    override suspend fun writePollingIntervalSeconds(seconds: Int) {
+        require(seconds in 5..30)
+        val directory = intervalFile.parentFile
+        check(directory.exists() || directory.mkdirs()) { "Could not create Song Linker settings directory." }
+        val temporary = File(directory, intervalFile.name + ".tmp")
+        temporary.writeText(seconds.toString(), Charsets.UTF_8)
+        check(temporary.renameTo(intervalFile) || run { intervalFile.delete(); temporary.renameTo(intervalFile) }) { "Could not save monitoring interval." }
+    }
 }
