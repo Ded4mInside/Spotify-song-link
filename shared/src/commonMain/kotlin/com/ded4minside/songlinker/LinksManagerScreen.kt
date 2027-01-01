@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import com.ded4minside.songlinker.domain.SongLink
 import com.ded4minside.songlinker.domain.SongLinkValidator
 import com.ded4minside.songlinker.domain.SpotifyTrack
+import kotlinx.coroutines.launch
 
 private val LinkInk = Color(0xFF26312D)
 private val LinkMuted = Color(0xFF758078)
@@ -38,7 +40,9 @@ internal fun LinksManagerScreen(
     onSave: (SongLink) -> Unit,
     onDelete: (String) -> Unit,
     onToggle: (SongLink) -> Unit,
-    nowMillis: () -> Long
+    nowMillis: () -> Long,
+    spotifyConnected: Boolean,
+    onSearchTracks: suspend (String) -> List<SpotifyTrack>
 ) {
     var editorOpen by remember { mutableStateOf(false) }
     var editingId by remember { mutableStateOf<String?>(null) }
@@ -101,14 +105,24 @@ internal fun LinksManagerScreen(
             ) {
                 LabelText(if (editingId == null) "New song link" else "Edit song link", 17, LinkInk, FontWeight.SemiBold)
                 LabelText("PRIMARY SONG", 10, LinkSage, FontWeight.Bold)
+                SpotifyTrackSearchField("Search primary song", spotifyConnected, onSearchTracks) { track ->
+                    primaryName = track.name
+                    primaryArtist = track.artists.joinToString(", ")
+                    primaryUri = track.uri
+                }
                 EntryField(primaryName, { primaryName = it }, "Song title")
                 EntryField(primaryArtist, { primaryArtist = it }, "Artist name")
                 EntryField(primaryUri, { primaryUri = it }, "Spotify track URI or link")
                 LabelText("FOLLOW-UP SONG", 10, LinkSage, FontWeight.Bold)
+                SpotifyTrackSearchField("Search follow-up song", spotifyConnected, onSearchTracks) { track ->
+                    followName = track.name
+                    followArtist = track.artists.joinToString(", ")
+                    followUri = track.uri
+                }
                 EntryField(followName, { followName = it }, "Song title")
                 EntryField(followArtist, { followArtist = it }, "Artist name")
                 EntryField(followUri, { followUri = it }, "Spotify track URI or link")
-                LabelText("Paste a Spotify track URI (spotify:track:…) or open.spotify.com track link. Track search will be added with Spotify sign-in.", 11, LinkMuted)
+                LabelText("You can also enter track details manually using a Spotify track URI or link.", 11, LinkMuted)
                 error?.let { LabelText(it, 12, Color(0xFF9A443B)) }
                 ActionChip(if (editingId == null) "Save link" else "Save changes") {
                     val primaryId = spotifyTrackId(primaryUri)
@@ -189,6 +203,66 @@ internal fun LinksManagerScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun SpotifyTrackSearchField(
+    placeholder: String,
+    connected: Boolean,
+    onSearchTracks: suspend (String) -> List<SpotifyTrack>,
+    onSelect: (SpotifyTrack) -> Unit
+) {
+    var query by remember { mutableStateOf("") }
+    var results by remember { mutableStateOf<List<SpotifyTrack>>(emptyList()) }
+    var searching by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            EntryField(query, { query = it }, placeholder)
+            ActionChip(if (searching) "Searching…" else "Search") {
+                if (connected && !searching && query.isNotBlank()) {
+                    searching = true
+                    message = null
+                    scope.launch {
+                        runCatching { onSearchTracks(query) }
+                            .onSuccess {
+                                results = it.take(8)
+                                if (results.isEmpty()) message = "No matching tracks found."
+                            }
+                            .onFailure { message = it.message ?: "Spotify search failed." }
+                        searching = false
+                    }
+                } else if (!connected) {
+                    message = "Connect Spotify in Settings to search."
+                } else if (query.isBlank()) {
+                    message = "Enter a song or artist name."
+                }
+            }
+        }
+        message?.let { LabelText(it, 11, LinkMuted) }
+        results.forEach { track ->
+            Row(
+                modifier = Modifier.fillMaxWidth()
+                    .background(Color(0xFFF4F5F1), RoundedCornerShape(9.dp))
+                    .clickable {
+                        onSelect(track)
+                        results = emptyList()
+                        message = "Selected: ${track.name}"
+                    }
+                    .padding(horizontal = 10.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    LabelText(track.name, 12, LinkInk, FontWeight.SemiBold)
+                    LabelText(track.artists.joinToString(", "), 11, LinkMuted)
+                }
+                LabelText("Select", 11, LinkSage, FontWeight.SemiBold)
             }
         }
     }
