@@ -8,12 +8,12 @@ Choose the installer for your device.
 
 | Platform | Download | Device |
 | --- | --- | --- |
-| **Android** | [Download Android APK](https://github.com/Ded4mInside/Spotify-song-link/releases/download/v0.1.0-preview.1/Song-Linker-Android-preview.apk) | Android phones and tablets |
-| **Windows** | [Download Windows MSI](https://github.com/Ded4mInside/Spotify-song-link/releases/download/v0.1.0-preview.1/Song-Linker-Windows-preview.msi) | Windows PCs |
+| **Android** | [Download Android APK](https://github.com/Ded4mInside/Spotify-song-link/releases/download/v0.1.0-preview.2/Song-Linker-Android-preview.apk) | Android phones and tablets |
+| **Windows** | [Download Windows MSI](https://github.com/Ded4mInside/Spotify-song-link/releases/download/v0.1.0-preview.2/Song-Linker-Windows-preview.msi) | Windows PCs |
 
-[Preview release, notes and checksums](https://github.com/Ded4mInside/Spotify-song-link/releases/tag/v0.1.0-preview.1)
+[Preview release, notes and checksums](https://github.com/Ded4mInside/Spotify-song-link/releases/tag/v0.1.0-preview.2)
 
-These are testing previews. The Android APK is a debug build and the Windows MSI is unsigned. Real Spotify account and installed-device testing are still pending. GitHub's source archives are not installers.
+The redesigned previews include adaptive navigation, refreshed screens and track artwork. These are testing previews. The Android APK is a debug build and the Windows MSI is unsigned. Real Spotify account and installed-device testing are still pending. GitHub's source archives are not installers.
 
 ## Spotify requirements
 
