@@ -603,6 +603,7 @@ private fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text("Settings", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.SemiBold)
+        PremiumWarning()
         ThemeSelector(theme, onThemeChange)
         PollingIntervalSelector(pollingIntervalSeconds, onPollingIntervalChange)
         Column(
@@ -742,7 +743,6 @@ private fun SettingsScreen(
                     .padding(vertical = 4.dp)
             )
         }
-        PremiumWarning()
     }
 }
 
