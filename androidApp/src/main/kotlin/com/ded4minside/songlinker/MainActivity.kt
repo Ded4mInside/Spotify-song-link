@@ -4,6 +4,9 @@ import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.ded4minside.songlinker.App
 import com.ded4minside.songlinker.data.EncodedSongLinkRepository
 import com.ded4minside.songlinker.data.SongLinkTextStorage
@@ -33,14 +36,23 @@ private class AndroidSongLinkStorage(context: Context) : SongLinkTextStorage {
             if (temporary.exists()) temporary.delete()
         }
     }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        callbackUri = intent.data?.toString()
+    }
 }
 
 class MainActivity : ComponentActivity() {
+    private var callbackUri by mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        callbackUri = intent?.data?.toString()
         val repository = EncodedSongLinkRepository(AndroidSongLinkStorage(this))
         setContent {
-            App(repository = repository, spotifySettings = AndroidSpotifyClientSettingsStorage(this@MainActivity), authLauncher = AndroidSpotifyAuthorizationLauncher(this@MainActivity), nowMillis = { System.currentTimeMillis() })
+            App(repository = repository, spotifySettings = AndroidSpotifyClientSettingsStorage(this@MainActivity), authLauncher = AndroidSpotifyAuthorizationLauncher(this@MainActivity), callbackUri = callbackUri, nowMillis = { System.currentTimeMillis() })
         }
     }
 }
