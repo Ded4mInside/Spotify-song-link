@@ -105,10 +105,11 @@ private val WarningBackground: Color @Composable get() = LocalPalette.current.wa
 private val WarningInk: Color @Composable get() = LocalPalette.current.warningInk
 
 @Composable
-fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsStorage, authLauncher: SpotifyAuthorizationLauncher, callbackUri: String? = null, nowMillis: () -> Long, monitoringController: MonitoringController? = null, backupController: BackupController? = null) {
+fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsStorage, authLauncher: SpotifyAuthorizationLauncher, callbackUri: String? = null, nowMillis: () -> Long, monitoringController: MonitoringController? = null, backupController: BackupController? = null, startupController: StartupController? = null) {
     var selectedTab by remember { mutableStateOf(AppTab.HOME) }
     var selectedTheme by remember { mutableStateOf(AppTheme.SYSTEM) }
     var pollingIntervalSeconds by remember { mutableStateOf(5) }
+    var launchAtStartup by remember { mutableStateOf(false) }
     val darkTheme = when (selectedTheme) {
         AppTheme.SYSTEM -> isSystemInDarkTheme()
         AppTheme.LIGHT -> false
@@ -126,6 +127,10 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
     val scope = rememberCoroutineScope()
     val automationEngine = remember(repository, spotifySettings) { SpotifyAutomationEngine(repository, spotifySettings, nowMillis) }
     DisposableEffect(Unit) { onDispose { monitoringJob?.cancel() } }
+
+    LaunchedEffect(startupController) {
+        launchAtStartup = runCatching { startupController?.isEnabled() == true }.getOrDefault(false)
+    }
 
     LaunchedEffect(spotifySettings) {
         runCatching {
@@ -263,6 +268,20 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
                             scope.launch { runCatching { spotifySettings.writePollingIntervalSeconds(seconds) } }
                         },
                         backupAvailable = backupController != null,
+                        startupAvailable = startupController?.isAvailable == true,
+                        launchAtStartup = launchAtStartup,
+                        onLaunchAtStartupChange = { enabled ->
+                            val previous = launchAtStartup
+                            launchAtStartup = enabled
+                            runCatching { startupController?.setEnabled(enabled) }
+                                .onFailure {
+                                    launchAtStartup = previous
+                                    settingsMessage = it.message ?: "Could not update Windows startup setting."
+                                }
+                                .onSuccess {
+                                    settingsMessage = if (enabled) "Song Linker will launch when you sign in to Windows." else "Song Linker will no longer launch at sign-in."
+                                }
+                        },
                         onExportBackup = {
                             if (backupController == null) {
                                 settingsMessage = "Backup file access is unavailable on this platform."
@@ -520,6 +539,9 @@ private fun SettingsScreen(
     pollingIntervalSeconds: Int,
     onPollingIntervalChange: (Int) -> Unit,
     backupAvailable: Boolean,
+    startupAvailable: Boolean,
+    launchAtStartup: Boolean,
+    onLaunchAtStartupChange: (Boolean) -> Unit,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
     clientId: String,
@@ -574,6 +596,27 @@ private fun SettingsScreen(
             Text("Spotify sign-in uses PKCE. Tokens are stored using Android Keystore on Android and Windows DPAPI on desktop.", color = MutedInk, fontSize = 12.sp)
         }
         SettingsRow("Monitoring", "Runs only after you start it. Current interval: $pollingIntervalSeconds seconds.")
+        if (startupAvailable) {
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .background(Card, RoundedCornerShape(16.dp))
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("Windows startup", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text("Optionally open Song Linker automatically when you sign in to Windows. Monitoring itself remains stopped until you start it.", color = MutedInk, fontSize = 13.sp, lineHeight = 19.sp)
+                Text(
+                    if (launchAtStartup) "✓ Launch at sign-in · Enabled" else "Launch at sign-in · Disabled",
+                    color = if (launchAtStartup) Sage else Ink,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.fillMaxWidth()
+                        .background(Canvas, RoundedCornerShape(10.dp))
+                        .clickable { onLaunchAtStartupChange(!launchAtStartup) }
+                        .padding(12.dp)
+                )
+            }
+        }
         Column(
             modifier = Modifier.fillMaxWidth()
                 .background(Card, RoundedCornerShape(16.dp))
