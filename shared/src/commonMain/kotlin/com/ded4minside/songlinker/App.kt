@@ -2,7 +2,12 @@ package com.ded4minside.songlinker
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,6 +15,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -29,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.platform.LocalUriHandler
@@ -72,27 +81,45 @@ private data class AppPalette(
     val canvas: Color,
     val card: Color,
     val warningBackground: Color,
-    val warningInk: Color
+    val warningInk: Color,
+    val primary: Color,
+    val onPrimary: Color,
+    val subtle: Color,
+    val outline: Color,
+    val hero: Color,
+    val heroInk: Color
 )
 
 private val LightPalette = AppPalette(
-    sage = Color(0xFF718879),
-    ink = Color(0xFF26312D),
-    mutedInk = Color(0xFF758078),
-    canvas = Color(0xFFF6F5F0),
-    card = Color(0xFFFFFFFF),
-    warningBackground = Color(0xFFF3EBDD),
-    warningInk = Color(0xFF735A37)
+    sage = Color(0xFF496B55),
+    ink = Color(0xFF202D25),
+    mutedInk = Color(0xFF59665D),
+    canvas = Color(0xFFF5F4EF),
+    card = Color(0xFFFFFEFA),
+    warningBackground = Color(0xFFF4E9D4),
+    warningInk = Color(0xFF684B20),
+    primary = Color(0xFF345640),
+    onPrimary = Color(0xFFFFFFFF),
+    subtle = Color(0xFFE8EDE5),
+    outline = Color(0xFFD9DED4),
+    hero = Color(0xFFDDE9D9),
+    heroInk = Color(0xFF243E2B)
 )
 
 private val DarkPalette = AppPalette(
-    sage = Color(0xFF9AB5A2),
-    ink = Color(0xFFE8EEE9),
-    mutedInk = Color(0xFFA3ADA6),
-    canvas = Color(0xFF171D1A),
-    card = Color(0xFF242D28),
-    warningBackground = Color(0xFF3A3327),
-    warningInk = Color(0xFFE0C99E)
+    sage = Color(0xFFABC9AD),
+    ink = Color(0xFFE7EEE5),
+    mutedInk = Color(0xFFB1BDB1),
+    canvas = Color(0xFF161C18),
+    card = Color(0xFF222B24),
+    warningBackground = Color(0xFF3C3325),
+    warningInk = Color(0xFFF0D6A4),
+    primary = Color(0xFFB2D1B1),
+    onPrimary = Color(0xFF173222),
+    subtle = Color(0xFF303E32),
+    outline = Color(0xFF3E4B40),
+    hero = Color(0xFF2C4030),
+    heroInk = Color(0xFFE0EDE0)
 )
 
 private val LocalPalette = staticCompositionLocalOf { LightPalette }
@@ -103,6 +130,12 @@ internal val Canvas: Color @Composable get() = LocalPalette.current.canvas
 internal val Card: Color @Composable get() = LocalPalette.current.card
 private val WarningBackground: Color @Composable get() = LocalPalette.current.warningBackground
 internal val WarningInk: Color @Composable get() = LocalPalette.current.warningInk
+internal val PrimaryFill: Color @Composable get() = LocalPalette.current.primary
+internal val OnPrimary: Color @Composable get() = LocalPalette.current.onPrimary
+internal val Subtle: Color @Composable get() = LocalPalette.current.subtle
+internal val Outline: Color @Composable get() = LocalPalette.current.outline
+internal val HeroSurface: Color @Composable get() = LocalPalette.current.hero
+internal val HeroInk: Color @Composable get() = LocalPalette.current.heroInk
 
 @Composable
 fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsStorage, authLauncher: SpotifyAuthorizationLauncher, callbackUri: String? = null, nowMillis: () -> Long, monitoringController: MonitoringController? = null, backupController: BackupController? = null, startupController: StartupController? = null) {
@@ -189,11 +222,14 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
     }
 
     CompositionLocalProvider(LocalPalette provides palette) {
-    Box(modifier = Modifier.fillMaxSize().background(Canvas)) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            Header()
-
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().background(Canvas)) {
+        val desktopLayout = maxWidth >= 800.dp
+        Row(modifier = Modifier.fillMaxSize()) {
+        if (desktopLayout) DesktopNavigation(selectedTab) { selectedTab = it }
+        Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+            if (!desktopLayout) Header()
+            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+              Box(modifier = Modifier.widthIn(max = 1100.dp).fillMaxSize()) {
                 when (selectedTab) {
                     AppTab.HOME -> HomeScreen(
                         savedLinkCount = links.size,
@@ -201,6 +237,8 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
                         isMonitoring = isMonitoring,
                         pollingIntervalSeconds = pollingIntervalSeconds,
                         automationMessage = automationMessage,
+                        onOpenSettings = { selectedTab = AppTab.SETTINGS },
+                        onOpenLinks = { selectedTab = AppTab.LINKS },
                         onStartMonitoring = {
                             if (!spotifyConnected) {
                                 automationMessage = "Connect Spotify in Settings before starting monitoring."
@@ -401,23 +439,22 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
                         }
                     )
                 }
+              }
             }
 
             storageMessage?.let {
                 Text(it, color = WarningInk, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp))
             }
 
-            BottomNavigation(
-                selected = selectedTab,
-                onSelect = { selectedTab = it }
-            )
+            if (!desktopLayout) BottomNavigation(selectedTab) { selectedTab = it }
+        }
         }
     }
     }
 }
 
 @Composable
-private fun Text(
+internal fun Text(
     text: String,
     modifier: Modifier = Modifier,
     color: Color = Ink,
@@ -441,34 +478,66 @@ private fun Text(
     )
 }
 
+private fun AppTab.glyph(): UiGlyph = when (this) {
+    AppTab.HOME -> UiGlyph.HOME
+    AppTab.LINKS -> UiGlyph.LINKS
+    AppTab.SETTINGS -> UiGlyph.SETTINGS
+}
+
 @Composable
 private fun Header() {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 22.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "SONG LINKER",
-                color = Sage,
-                fontSize = 11.sp,
-                letterSpacing = 2.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "Make the next song yours.",
-                color = Ink,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.SemiBold
-            )
+        BrandMark()
+        Column {
+            Text("Song Linker", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text("Spotify automation", color = MutedInk, fontSize = 12.sp)
         }
-        Text(
-            text = "♫",
-            color = Sage,
-            fontSize = 28.sp,
-            fontWeight = FontWeight.Medium
-        )
+    }
+}
+
+@Composable
+private fun DesktopNavigation(selected: AppTab, onSelect: (AppTab) -> Unit) {
+    Column(
+        modifier = Modifier.width(226.dp).fillMaxHeight().background(Card).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            BrandMark()
+            Column {
+                Text("Song Linker", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("Spotify automation", color = MutedInk, fontSize = 11.sp)
+            }
+        }
+        Spacer(Modifier.height(22.dp))
+        Text("WORKSPACE", color = MutedInk, fontSize = 11.sp, letterSpacing = 1.4.sp,
+            fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 12.dp, bottom = 5.dp))
+        AppTab.entries.forEach { tab ->
+            val active = selected == tab
+            val color = if (active) HeroInk else MutedInk
+            Row(
+                modifier = Modifier.fillMaxWidth()
+                    .background(if (active) HeroSurface else Card, androidx.compose.foundation.shape.RoundedCornerShape(13.dp))
+                    .selectable(selected = active, role = Role.Tab, onClick = { onSelect(tab) })
+                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SongIcon(tab.glyph(), color)
+                Text(tab.label, color = color, fontSize = 15.sp,
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        Text("Song Linker  ·  0.1.0", color = MutedInk, fontSize = 12.sp,
+            modifier = Modifier.padding(start = 12.dp, bottom = 8.dp))
     }
 }
 
@@ -479,59 +548,66 @@ private fun HomeScreen(
     isMonitoring: Boolean,
     pollingIntervalSeconds: Int,
     automationMessage: String,
+    onOpenSettings: () -> Unit,
+    onOpenLinks: () -> Unit,
     onStartMonitoring: () -> Unit,
     onStopMonitoring: () -> Unit
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        PremiumWarning()
-        Column(
+        PageHeading("Home", "Monitor playback and manage your song links.")
+        BoxWithConstraints(
             modifier = Modifier.fillMaxWidth()
-                .background(Card, RoundedCornerShape(22.dp))
-                .padding(20.dp)
+                .background(HeroSurface, androidx.compose.foundation.shape.RoundedCornerShape(26.dp))
+                .padding(22.dp)
         ) {
-            Text("AUTOMATION", color = MutedInk, fontSize = 11.sp, letterSpacing = 1.5.sp)
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(if (spotifyConnected) "Spotify connected" else "Not connected", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                if (spotifyConnected) "Your Spotify account is connected. Start monitoring to check playback and add enabled follow-up tracks to your queue." else "Connect your Spotify account to prepare Song Linker. Add your Spotify Client ID in Settings to begin.",
-                color = MutedInk,
-                fontSize = 14.sp,
-                lineHeight = 21.sp
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                if (isMonitoring) "Monitoring is active · Checks every $pollingIntervalSeconds seconds" else if (spotifyConnected) "Account ready · Monitoring stopped" else "Set up Spotify in Settings",
-                color = Sage,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold
-            )
+            val wide = maxWidth >= 540.dp
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text("PLAYBACK AUTOMATION", color = HeroInk, fontSize = 11.sp,
+                            letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            if (isMonitoring) "Monitoring is active" else if (spotifyConnected) "Ready to monitor" else "Connect Spotify",
+                            color = HeroInk, fontSize = if (wide) 32.sp else 25.sp, fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            if (isMonitoring) "Checking playback every " + pollingIntervalSeconds + " seconds."
+                            else if (spotifyConnected) "Start monitoring to queue follow-up tracks."
+                            else "Set up your Spotify connection in Settings.",
+                            color = HeroInk, fontSize = 15.sp, lineHeight = 21.sp
+                        )
+                    }
+                    RecordArtwork(Modifier.size(if (wide) 210.dp else 96.dp, if (wide) 140.dp else 78.dp))
+                }
+                ActionButton(
+                    label = if (!spotifyConnected) "Open Settings" else if (isMonitoring) "Stop monitoring" else "Start monitoring",
+                    glyph = if (!spotifyConnected) UiGlyph.SETTINGS else if (isMonitoring) UiGlyph.STOP else UiGlyph.PLAY,
+                    onClick = if (!spotifyConnected) onOpenSettings else if (isMonitoring) onStopMonitoring else onStartMonitoring
+                )
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StatCard(savedLinkCount.toString(), "Saved links", Modifier.weight(1f))
-            StatCard(if (isMonitoring) "ON" else "OFF", "Monitoring", Modifier.weight(1f))
+            SurfaceCard(Modifier.weight(1f)) {
+                SongIcon(UiGlyph.LINKS, Sage)
+                Text(savedLinkCount.toString(), color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                Text("Saved links", color = MutedInk, fontSize = 13.sp)
+            }
+            SurfaceCard(Modifier.weight(1f)) {
+                SongIcon(UiGlyph.ACTIVITY, Sage)
+                Text(if (isMonitoring) "Active" else "Stopped", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text("Monitoring", color = MutedInk, fontSize = 13.sp)
+            }
         }
-        Text(
-            if (isMonitoring) "Stop monitoring" else "Start monitoring",
-            color = Color.White,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.fillMaxWidth().background(if (isMonitoring) Color(0xFF8B6C63) else Sage, RoundedCornerShape(12.dp))
-                .clickable(onClick = if (isMonitoring) onStopMonitoring else onStartMonitoring)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            textAlign = TextAlign.Center
-        )
-        Text(automationMessage, color = MutedInk, fontSize = 12.sp, lineHeight = 18.sp)
-        Text(
-            "Your music, connected by you.",
-            color = MutedInk,
-            fontSize = 13.sp,
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-            textAlign = TextAlign.Center
-        )
+        SurfaceCard(Modifier.fillMaxWidth()) {
+            Text("Monitoring status", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            Text(automationMessage, color = MutedInk, fontSize = 14.sp, lineHeight = 21.sp)
+        }
+        ActionButton("Manage song links", onOpenLinks, Modifier.fillMaxWidth(), UiGlyph.LINKS, secondary = true)
+        PremiumWarning()
     }
 }
 
@@ -539,37 +615,17 @@ private fun HomeScreen(
 private fun PremiumWarning() {
     Row(
         modifier = Modifier.fillMaxWidth()
-            .background(WarningBackground, RoundedCornerShape(18.dp))
+            .background(WarningBackground, androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
             .padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Top
     ) {
-        Text("!", color = WarningInk, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-        Column(modifier = Modifier.padding(start = 12.dp)) {
-            Text(
-                "Spotify Premium required",
-                color = WarningInk,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                "Song Linker automatic queueing only works with Spotify Premium accounts. Free accounts cannot use Spotify's queue-add feature.",
-                color = WarningInk,
-                fontSize = 13.sp,
-                lineHeight = 19.sp
-            )
+        Text("!", color = WarningInk, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text("Spotify Premium required", color = WarningInk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text("Song Linker automatic queueing only works with Spotify Premium accounts.",
+                color = WarningInk, fontSize = 13.sp, lineHeight = 19.sp)
         }
-    }
-}
-
-@Composable
-private fun StatCard(value: String, label: String, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.background(Card, RoundedCornerShape(18.dp)).padding(18.dp)
-    ) {
-        Text(value, color = Sage, fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
-        Spacer(modifier = Modifier.height(5.dp))
-        Text(label, color = MutedInk, fontSize = 12.sp)
     }
 }
 
@@ -598,255 +654,169 @@ private fun SettingsScreen(
 ) {
     var confirmRestore by remember { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        Text("Settings", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.SemiBold)
-        PremiumWarning()
-        ThemeSelector(theme, onThemeChange)
-        PollingIntervalSelector(pollingIntervalSeconds, onPollingIntervalChange)
-        Column(
-            modifier = Modifier.fillMaxWidth()
-                .background(Card, RoundedCornerShape(16.dp))
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp)
-        ) {
-            Text("Spotify Developer Client ID", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            Text("Create your own app in the Spotify Developer Dashboard. Enter its Client ID here. Never enter a Client Secret.", color = MutedInk, fontSize = 13.sp, lineHeight = 19.sp)
+    val accountSection: @Composable () -> Unit = {
+        SurfaceCard(Modifier.fillMaxWidth()) {
+            SongIcon(UiGlyph.DISC, Sage, Modifier.size(26.dp))
+            Text("Spotify account", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            Text(if (connected) "Connected" else "Not connected", color = Sage, fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold)
+            Text("Create a Spotify Developer app and enter its Client ID. Register the callback URI shown in the setup guide. Never enter a Client Secret.",
+                color = MutedInk, fontSize = 14.sp, lineHeight = 21.sp)
+            Text("Client ID", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             BasicTextField(
                 value = clientId,
                 onValueChange = onClientIdChange,
                 singleLine = true,
-                textStyle = TextStyle(color = Ink, fontSize = 14.sp),
-                modifier = Modifier.fillMaxWidth()
-                    .background(Canvas, RoundedCornerShape(10.dp))
-                    .padding(horizontal = 12.dp, vertical = 13.dp),
+                textStyle = TextStyle(color = Ink, fontSize = 15.sp),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(Sage),
+                modifier = Modifier.fillMaxWidth().background(Canvas, RoundedCornerShape(12.dp))
+                    .border(1.dp, Outline, RoundedCornerShape(12.dp))
+                    .padding(horizontal = 14.dp, vertical = 14.dp),
                 decorationBox = { inner ->
-                    if (clientId.isEmpty()) Text("Paste Client ID", color = MutedInk, fontSize = 14.sp)
+                    if (clientId.isEmpty()) Text("Paste Client ID", color = MutedInk, fontSize = 15.sp)
                     inner()
                 }
             )
-            Text(
-                "Save Client ID",
-                color = Color.White,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.background(Sage, RoundedCornerShape(10.dp))
-                    .clickable(onClick = onSaveClientId)
-                    .padding(horizontal = 16.dp, vertical = 11.dp)
-            )
-            message?.let { Text(it, color = Sage, fontSize = 12.sp) }
-            Text(if (connected) "Spotify connected · Disconnect" else "Connect Spotify", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.background(Color(0xFF477A5D), RoundedCornerShape(10.dp)).clickable(onClick = if (connected) onDisconnect else onConnectSpotify).padding(horizontal = 16.dp, vertical = 11.dp))
-            Text("Spotify sign-in uses PKCE. Tokens are stored using Android Keystore on Android and Windows DPAPI on desktop.", color = MutedInk, fontSize = 12.sp)
+            ActionButton("Save Client ID", onSaveClientId, Modifier.fillMaxWidth(), secondary = true)
+            ActionButton(if (connected) "Disconnect Spotify" else "Connect Spotify",
+                if (connected) onDisconnect else onConnectSpotify, Modifier.fillMaxWidth())
+            message?.let { Text(it, color = Sage, fontSize = 14.sp, lineHeight = 20.sp) }
+            Text("Sign-in uses PKCE. Tokens are stored in platform-protected storage.",
+                color = MutedInk, fontSize = 12.sp, lineHeight = 18.sp)
         }
-        SettingsRow("Monitoring", "Current interval: $pollingIntervalSeconds seconds.")
-        if (bootStartAvailable) {
-            Column(
-                modifier = Modifier.fillMaxWidth().background(Card, RoundedCornerShape(16.dp)).padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text("Android startup", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                Text("Optionally start monitoring after the device reboots when Spotify is connected. Android may restrict background operation. Stopping monitoring does not disable this preference.", color = MutedInk, fontSize = 13.sp, lineHeight = 19.sp)
-                Text(
-                    if (startAtBoot) "Start monitoring at boot · Enabled" else "Start monitoring at boot · Disabled",
-                    color = if (startAtBoot) Sage else Ink,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.fillMaxWidth().background(Canvas, RoundedCornerShape(10.dp))
-                        .clickable { onStartAtBootChange(!startAtBoot) }.padding(12.dp)
-                )
-            }
-        }
-        if (startupAvailable) {
-            Column(
-                modifier = Modifier.fillMaxWidth()
-                    .background(Card, RoundedCornerShape(16.dp))
-                    .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text("Windows startup", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                Text("Optionally open Song Linker automatically when you sign in to Windows. Monitoring itself remains stopped until you start it.", color = MutedInk, fontSize = 13.sp, lineHeight = 19.sp)
-                Text(
-                    if (launchAtStartup) "✓ Launch at sign-in · Enabled" else "Launch at sign-in · Disabled",
-                    color = if (launchAtStartup) Sage else Ink,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.fillMaxWidth()
-                        .background(Canvas, RoundedCornerShape(10.dp))
-                        .clickable { onLaunchAtStartupChange(!launchAtStartup) }
-                        .padding(12.dp)
-                )
-            }
-        }
-        Column(
-            modifier = Modifier.fillMaxWidth()
-                .background(Card, RoundedCornerShape(16.dp))
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text("Backup & restore", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            Text("Export your saved two-song links to a portable .songlink file, or restore them on another device. Spotify credentials are never included.", color = MutedInk, fontSize = 13.sp, lineHeight = 19.sp)
-            Text(
-                "Export backup",
-                color = Color.White,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.fillMaxWidth()
-                    .background(if (backupAvailable) Sage else MutedInk, RoundedCornerShape(10.dp))
-                    .clickable(enabled = backupAvailable, onClick = onExportBackup)
-                    .padding(12.dp),
-                textAlign = TextAlign.Center
-            )
-            Text(
-                "Import backup",
-                color = Ink,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.fillMaxWidth()
-                    .background(Canvas, RoundedCornerShape(10.dp))
-                    .clickable(enabled = backupAvailable) { confirmRestore = true }
-                    .padding(12.dp),
-                textAlign = TextAlign.Center
-            )
-            if (confirmRestore) {
-                Text("Restoring replaces all song links currently saved on this device. Continue only if you have exported a backup of the current set if you need it.", color = WarningInk, fontSize = 12.sp, lineHeight = 17.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Cancel", color = MutedInk, modifier = Modifier.weight(1f).clickable { confirmRestore = false }.padding(10.dp), textAlign = TextAlign.Center)
-                    Text("Choose backup…", color = Color.White, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).background(Sage, RoundedCornerShape(8.dp)).clickable { confirmRestore = false; onImportBackup() }.padding(10.dp), textAlign = TextAlign.Center)
+        PremiumWarning()
+    }
+    val preferencesSection: @Composable () -> Unit = {
+        SurfaceCard(Modifier.fillMaxWidth()) {
+            Text("Appearance", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text("Choose a theme for this device.", color = MutedInk, fontSize = 14.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppTheme.entries.forEach { option ->
+                    ChoiceOption(option.label, theme == option, { onThemeChange(option) }, Modifier.weight(1f))
                 }
             }
-            if (!backupAvailable) Text("File backup is not available on this platform.", color = MutedInk, fontSize = 11.sp)
         }
+        SurfaceCard(Modifier.fillMaxWidth()) {
+            Text("Monitoring", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text("Check Spotify playback every", color = MutedInk, fontSize = 14.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(5, 10, 15, 30).forEach { seconds ->
+                    ChoiceOption(seconds.toString() + "s", pollingIntervalSeconds == seconds,
+                        { onPollingIntervalChange(seconds) }, Modifier.weight(1f))
+                }
+            }
+            Text("Longer intervals make fewer API requests.", color = MutedInk, fontSize = 12.sp)
+            if (bootStartAvailable) {
+                SettingToggle("Start monitoring at boot",
+                    "Start after Android reboots when Spotify is connected. Stopping a session keeps this preference.",
+                    startAtBoot, onStartAtBootChange)
+            }
+            if (startupAvailable) {
+                SettingToggle("Launch at Windows sign-in",
+                    "Open Song Linker when you sign in. Monitoring starts when you choose it.",
+                    launchAtStartup, onLaunchAtStartupChange)
+            }
+        }
+        SurfaceCard(Modifier.fillMaxWidth()) {
+            Text("Backup & restore", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text("Export your links to a .songlink file. Spotify credentials are never included.",
+                color = MutedInk, fontSize = 14.sp, lineHeight = 21.sp)
+            ActionButton("Export backup", onExportBackup, Modifier.fillMaxWidth(), enabled = backupAvailable)
+            ActionButton("Import backup", { confirmRestore = true }, Modifier.fillMaxWidth(),
+                secondary = true, enabled = backupAvailable)
+            if (confirmRestore) {
+                Text("Import replaces all links currently saved on this device.", color = WarningInk, fontSize = 14.sp)
+                ActionButton("Choose backup", { confirmRestore = false; onImportBackup() }, Modifier.fillMaxWidth())
+                ActionButton("Cancel", { confirmRestore = false }, Modifier.fillMaxWidth(), secondary = true)
+            }
+        }
+        SurfaceCard(Modifier.fillMaxWidth()) {
+            Text("About Song Linker", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text("Version 0.1.0 · Android and Windows", color = MutedInk, fontSize = 14.sp)
+            ActionButton("Spotify Developer Dashboard", { uriHandler.openUri("https://developer.spotify.com/dashboard") },
+                Modifier.fillMaxWidth(), secondary = true)
+            ActionButton("Project repository", { uriHandler.openUri("https://github.com/Ded4mInside/Spotify-song-link") },
+                Modifier.fillMaxWidth(), secondary = true)
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val split = maxWidth >= 760.dp
         Column(
-            modifier = Modifier.fillMaxWidth()
-                .background(Card, RoundedCornerShape(16.dp))
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            Text("About Song Linker", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            Text("Version 0.1.0 · Android and Windows", color = MutedInk, fontSize = 13.sp)
-            Text(
-                "Spotify Developer Dashboard ↗",
-                color = Sage,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clickable { uriHandler.openUri("https://developer.spotify.com/dashboard") }
-                    .padding(vertical = 4.dp)
-            )
-            Text(
-                "Project repository ↗",
-                color = Sage,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clickable { uriHandler.openUri("https://github.com/Ded4mInside/Spotify-song-link") }
-                    .padding(vertical = 4.dp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun ThemeSelector(selected: AppTheme, onSelect: (AppTheme) -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxWidth()
-            .background(Card, RoundedCornerShape(16.dp))
-            .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Text("Appearance", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        Text("Choose how Song Linker looks.", color = MutedInk, fontSize = 13.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AppTheme.entries.forEach { option ->
-                val active = selected == option
-                Text(
-                    text = (if (active) "✓ " else "") + option.label,
-                    color = if (active) Color.White else Ink,
-                    fontSize = 13.sp,
-                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                    modifier = Modifier.weight(1f)
-                        .background(if (active) Sage else Canvas, RoundedCornerShape(10.dp))
-                        .clickable { onSelect(option) }
-                        .padding(horizontal = 10.dp, vertical = 11.dp),
-                    textAlign = TextAlign.Center
-                )
+            PageHeading("Settings", "Manage your account, preferences and local data.")
+            if (split) {
+                Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) { accountSection() }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) { preferencesSection() }
+                }
+            } else {
+                accountSection()
+                preferencesSection()
             }
         }
     }
 }
 
 @Composable
-private fun PollingIntervalSelector(selectedSeconds: Int, onSelect: (Int) -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxWidth()
-            .background(Card, RoundedCornerShape(16.dp))
-            .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+private fun ChoiceOption(label: String, active: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier.height(48.dp)
+            .background(if (active) HeroSurface else Canvas, RoundedCornerShape(12.dp))
+            .border(1.dp, if (active) Sage else Outline, RoundedCornerShape(12.dp))
+            .selectable(selected = active, role = Role.RadioButton, onClick = onClick),
+        contentAlignment = Alignment.Center
     ) {
-        Text("Monitoring interval", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        Text("How often Song Linker checks Spotify playback. Longer intervals make fewer API requests.", color = MutedInk, fontSize = 13.sp, lineHeight = 18.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(5, 10, 15, 30).forEach { seconds ->
-                val active = selectedSeconds == seconds
-                Text(
-                    text = seconds.toString() + "s",
-                    color = if (active) Color.White else Ink,
-                    fontSize = 13.sp,
-                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                    modifier = Modifier.weight(1f)
-                        .background(if (active) Sage else Canvas, RoundedCornerShape(10.dp))
-                        .clickable { onSelect(seconds) }
-                        .padding(vertical = 11.dp),
-                    textAlign = TextAlign.Center
-                )
-            }
-        }
+        Text(label, color = if (active) HeroInk else Ink, fontSize = 14.sp,
+            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
     }
 }
 
 @Composable
-private fun SettingsRow(title: String, subtitle: String) {
-    Column(
-        modifier = Modifier.fillMaxWidth()
-            .background(Card, RoundedCornerShape(16.dp))
-            .padding(18.dp)
+private fun SettingToggle(label: String, description: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().background(Canvas, RoundedCornerShape(12.dp))
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange).padding(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(title, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(subtitle, color = MutedInk, fontSize = 13.sp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(label, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(description, color = MutedInk, fontSize = 12.sp, lineHeight = 18.sp)
+        }
+        Box(
+            Modifier.width(40.dp).height(24.dp)
+                .background(if (checked) PrimaryFill else Outline, RoundedCornerShape(20.dp)).padding(3.dp),
+            contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart
+        ) {
+            Box(Modifier.size(18.dp).background(if (checked) OnPrimary else Card,
+                androidx.compose.foundation.shape.CircleShape))
+        }
     }
 }
 
 @Composable
 private fun BottomNavigation(selected: AppTab, onSelect: (AppTab) -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth()
-            .background(Card)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly
+        modifier = Modifier.fillMaxWidth().background(Card)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         AppTab.entries.forEach { tab ->
             val active = selected == tab
+            val color = if (active) HeroInk else MutedInk
             Column(
-                modifier = Modifier.weight(1f).clickable { onSelect(tab) }.padding(vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                modifier = Modifier.weight(1f)
+                    .background(if (active) HeroSurface else Card, androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                    .selectable(selected = active, role = Role.Tab, onClick = { onSelect(tab) })
+                    .padding(vertical = 9.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Text(
-                    text = when (tab) {
-                        AppTab.HOME -> "⌂"
-                        AppTab.LINKS -> "♫"
-                        AppTab.SETTINGS -> "⚙"
-                    },
-                    color = if (active) Sage else MutedInk,
-                    fontSize = 20.sp
-                )
-                Spacer(modifier = Modifier.height(3.dp))
-                Text(
-                    text = tab.label,
-                    color = if (active) Sage else MutedInk,
-                    fontSize = 11.sp,
-                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
-                )
+                SongIcon(tab.glyph(), color)
+                Text(tab.label, color = color, fontSize = 12.sp,
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
             }
         }
     }
