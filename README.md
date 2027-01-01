@@ -48,6 +48,7 @@ See:
 - [Backup and restore](docs/BACKUP_RESTORE.md)
 - [Platform validation](docs/PLATFORM_VALIDATION.md)
 - [Release checklist](docs/RELEASE_CHECKLIST.md)
+- [Privacy and support](docs/PRIVACY_SUPPORT.md)
 - [Contributor guide](CONTRIBUTING.md)
 - [Agent instructions](AGENTS.md)
 
