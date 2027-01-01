@@ -110,6 +110,7 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
     var selectedTheme by remember { mutableStateOf(AppTheme.SYSTEM) }
     var pollingIntervalSeconds by remember { mutableStateOf(5) }
     var launchAtStartup by remember { mutableStateOf(false) }
+    var startAtBoot by remember { mutableStateOf(false) }
     val darkTheme = when (selectedTheme) {
         AppTheme.SYSTEM -> isSystemInDarkTheme()
         AppTheme.LIGHT -> false
@@ -134,6 +135,7 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
 
     LaunchedEffect(monitoringController) {
         if (monitoringController == null) return@LaunchedEffect
+        startAtBoot = monitoringController.startAtBootEnabled
         while (true) {
             val running = monitoringController.isRunning
             if (running != isMonitoring) {
@@ -298,6 +300,13 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
                                 runCatching { spotifySettings.writePollingIntervalSeconds(seconds) }
                                     .onFailure { settingsMessage = "Could not save monitoring interval." }
                             }
+                        },
+                        bootStartAvailable = monitoringController?.supportsBootStart == true,
+                        startAtBoot = startAtBoot,
+                        onStartAtBootChange = { enabled ->
+                            runCatching { monitoringController?.setStartAtBootEnabled(enabled) }
+                                .onSuccess { startAtBoot = enabled }
+                                .onFailure { settingsMessage = "Could not save the Android startup preference." }
                         },
                         backupAvailable = backupController != null,
                         startupAvailable = startupController?.isAvailable == true,
@@ -570,6 +579,9 @@ private fun SettingsScreen(
     onThemeChange: (AppTheme) -> Unit,
     pollingIntervalSeconds: Int,
     onPollingIntervalChange: (Int) -> Unit,
+    bootStartAvailable: Boolean,
+    startAtBoot: Boolean,
+    onStartAtBootChange: (Boolean) -> Unit,
     backupAvailable: Boolean,
     startupAvailable: Boolean,
     launchAtStartup: Boolean,
@@ -627,7 +639,24 @@ private fun SettingsScreen(
             Text(if (connected) "Spotify connected · Disconnect" else "Connect Spotify", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.background(Color(0xFF477A5D), RoundedCornerShape(10.dp)).clickable(onClick = if (connected) onDisconnect else onConnectSpotify).padding(horizontal = 16.dp, vertical = 11.dp))
             Text("Spotify sign-in uses PKCE. Tokens are stored using Android Keystore on Android and Windows DPAPI on desktop.", color = MutedInk, fontSize = 12.sp)
         }
-        SettingsRow("Monitoring", "Runs only after you start it. Current interval: $pollingIntervalSeconds seconds.")
+        SettingsRow("Monitoring", "Current interval: $pollingIntervalSeconds seconds.")
+        if (bootStartAvailable) {
+            Column(
+                modifier = Modifier.fillMaxWidth().background(Card, RoundedCornerShape(16.dp)).padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("Android startup", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text("Optionally start monitoring after the device reboots when Spotify is connected. Android may restrict background operation. Stopping monitoring does not disable this preference.", color = MutedInk, fontSize = 13.sp, lineHeight = 19.sp)
+                Text(
+                    if (startAtBoot) "Start monitoring at boot · Enabled" else "Start monitoring at boot · Disabled",
+                    color = if (startAtBoot) Sage else Ink,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.fillMaxWidth().background(Canvas, RoundedCornerShape(10.dp))
+                        .clickable { onStartAtBootChange(!startAtBoot) }.padding(12.dp)
+                )
+            }
+        }
         if (startupAvailable) {
             Column(
                 modifier = Modifier.fillMaxWidth()
