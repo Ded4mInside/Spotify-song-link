@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ded4minside.songlinker.domain.SongLink
 import com.ded4minside.songlinker.domain.SongLinkRepository
+import com.ded4minside.songlinker.spotify.auth.SpotifyClientSettingsStorage
 import kotlinx.coroutines.launch
 
 private enum class AppTab(val label: String) {
@@ -48,11 +50,19 @@ private val WarningBackground = Color(0xFFF3EBDD)
 private val WarningInk = Color(0xFF735A37)
 
 @Composable
-fun App(repository: SongLinkRepository, nowMillis: () -> Long) {
+fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsStorage, nowMillis: () -> Long) {
     var selectedTab by remember { mutableStateOf(AppTab.HOME) }
     var links by remember { mutableStateOf<List<SongLink>>(emptyList()) }
     var storageMessage by remember { mutableStateOf<String?>(null) }
+    var spotifyClientId by remember { mutableStateOf("") }
+    var settingsMessage by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+
+    LaunchedEffect(spotifySettings) {
+        runCatching { spotifySettings.readClientId().orEmpty() }
+            .onSuccess { spotifyClientId = it }
+            .onFailure { settingsMessage = "Could not load Spotify settings." }
+    }
 
     LaunchedEffect(repository) {
         runCatching { repository.getAll() }
@@ -94,7 +104,18 @@ fun App(repository: SongLinkRepository, nowMillis: () -> Long) {
                         },
                         nowMillis = nowMillis
                     )
-                    AppTab.SETTINGS -> SettingsScreen()
+                    AppTab.SETTINGS -> SettingsScreen(
+                        clientId = spotifyClientId,
+                        message = settingsMessage,
+                        onClientIdChange = { spotifyClientId = it },
+                        onSaveClientId = {
+                            scope.launch {
+                                runCatching { spotifySettings.writeClientId(spotifyClientId.trim()) }
+                                    .onSuccess { settingsMessage = "Client ID saved on this device." }
+                                    .onFailure { settingsMessage = "Could not save Spotify settings." }
+                            }
+                        }
+                    )
                 }
             }
 
@@ -249,14 +270,51 @@ private fun StatCard(value: String, label: String, modifier: Modifier = Modifier
 }
 
 @Composable
-private fun SettingsScreen() {
+private fun SettingsScreen(
+    clientId: String,
+    message: String?,
+    onClientIdChange: (String) -> Unit,
+    onSaveClientId: () -> Unit
+) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text("Settings", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.SemiBold)
         SettingsRow("Appearance", "Light, dark and system themes")
-        SettingsRow("Spotify account", "Not connected")
+        Column(
+            modifier = Modifier.fillMaxWidth()
+                .background(Card, RoundedCornerShape(16.dp))
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            Text("Spotify Developer Client ID", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text("Create your own app in the Spotify Developer Dashboard. Enter its Client ID here. Never enter a Client Secret.", color = MutedInk, fontSize = 13.sp, lineHeight = 19.sp)
+            BasicTextField(
+                value = clientId,
+                onValueChange = onClientIdChange,
+                singleLine = true,
+                textStyle = TextStyle(color = Ink, fontSize = 14.sp),
+                modifier = Modifier.fillMaxWidth()
+                    .background(Canvas, RoundedCornerShape(10.dp))
+                    .padding(horizontal = 12.dp, vertical = 13.dp),
+                decorationBox = { inner ->
+                    if (clientId.isEmpty()) Text("Paste Client ID", color = MutedInk, fontSize = 14.sp)
+                    inner()
+                }
+            )
+            Text(
+                "Save Client ID",
+                color = Color.White,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.background(Sage, RoundedCornerShape(10.dp))
+                    .clickable(onClick = onSaveClientId)
+                    .padding(horizontal = 16.dp, vertical = 11.dp)
+            )
+            message?.let { Text(it, color = Sage, fontSize = 12.sp) }
+            Text("Sign-in and token handling are being connected next.", color = MutedInk, fontSize = 12.sp)
+        }
         SettingsRow("Monitoring", "Not running")
         SettingsRow("About", "Song Linker · Version 0.1.0")
         PremiumWarning()
