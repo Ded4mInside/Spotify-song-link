@@ -61,6 +61,28 @@ class SpotifyAutomationEngineTest {
     }
 
     @Test
+    fun refreshesSessionAndRetriesQueueWriteOnceAfterUnauthorized(): Unit = runBlocking {
+        val settings = FakeSettings()
+        val gateway = FakeGateway().apply {
+            failNextAdd = SpotifyApiException(401, message = "unauthorized")
+        }
+        val engine = SpotifyAutomationEngine(
+            FakeRepository(listOf(link)),
+            settings,
+            { 100_000L },
+            playback = gateway,
+            refreshTokens = { _, _, now ->
+                SpotifyTokens("new-access", "new-refresh", now + 3_600_000L)
+            }
+        )
+
+        val report = engine.pollOnce()
+        assertEquals(listOf("old-access", "new-access"), gateway.addedWithTokens)
+        assertEquals("new-refresh", settings.savedTokens?.refreshToken)
+        assertEquals(listOf("follow-up"), report.queuedTrackIds)
+    }
+
+    @Test
     fun ambiguousQueueTimeoutIsNotImmediatelyRetried(): Unit = runBlocking {
         val gateway = FakeGateway().apply { failNextAdd = IllegalStateException("socket timeout") }
         val engine = SpotifyAutomationEngine(
