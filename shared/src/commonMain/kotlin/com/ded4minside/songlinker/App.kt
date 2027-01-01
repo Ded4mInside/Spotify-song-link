@@ -144,6 +144,9 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
                     "Monitoring is stopped."
                 }
             }
+            if (running) {
+                monitoringController.statusMessage?.let { automationMessage = it }
+            }
             delay(1_000L)
         }
     }
@@ -204,7 +207,7 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
                                     runCatching { monitoringController.start() }
                                         .onSuccess {
                                             isMonitoring = true
-                                            automationMessage = "Background monitoring started. Use the persistent notification to stop it."
+                                            automationMessage = "Background monitoring started. You can stop it from the app."
                                         }
                                         .onFailure {
                                             automationMessage = it.message ?: "Could not start background monitoring."
