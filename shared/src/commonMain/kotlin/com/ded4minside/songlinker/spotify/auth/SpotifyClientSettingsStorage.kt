@@ -14,6 +14,8 @@ interface SpotifyClientSettingsStorage {
     suspend fun writeTheme(theme: String) = Unit
     suspend fun readPollingIntervalSeconds(): Int? = null
     suspend fun writePollingIntervalSeconds(seconds: Int) = Unit
+    suspend fun readQueueAttemptTimes(): Map<String, Long> = emptyMap()
+    suspend fun writeQueueAttemptTimes(attempts: Map<String, Long>) = Unit
 }
 
 data class PendingSpotifyAuthorization(val state: String, val verifier: String)
