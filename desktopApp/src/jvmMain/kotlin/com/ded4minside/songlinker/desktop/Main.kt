@@ -55,6 +55,7 @@ fun main(args: Array<String>) = application {
         mutableStateOf(args.firstOrNull { it.substringBefore('?') == SpotifyOAuth.REDIRECT_URI })
     }
     var windowVisible by remember { mutableStateOf(true) }
+    var trayAvailable by remember { mutableStateOf(false) }
     val repository = remember { EncodedSongLinkRepository(DesktopSongLinkStorage()) }
     val spotifySettings = remember { DesktopSpotifyClientSettingsStorage() }
     val monitoringController = remember { DesktopMonitoringController(repository, spotifySettings) }
@@ -70,6 +71,13 @@ fun main(args: Array<String>) = application {
             val menu = PopupMenu()
             val showItem = MenuItem("Open Song Linker")
             showItem.addActionListener { windowVisible = true }
+            val startItem = MenuItem("Start monitoring")
+            startItem.addActionListener {
+                runCatching { monitoringController.start() }
+                    .onFailure { trayIcon?.displayMessage("Song Linker", it.message ?: "Could not start monitoring.", TrayIcon.MessageType.ERROR) }
+            }
+            val stopItem = MenuItem("Stop monitoring")
+            stopItem.addActionListener { monitoringController.stop() }
             val exitItem = MenuItem("Exit")
             exitItem.addActionListener {
                 monitoringController.shutdown()
@@ -77,13 +85,22 @@ fun main(args: Array<String>) = application {
             }
             menu.add(showItem)
             menu.addSeparator()
+            menu.add(startItem)
+            menu.add(stopItem)
+            menu.addSeparator()
             menu.add(exitItem)
-            trayIcon = TrayIcon(createTrayImage(), "Song Linker", menu).apply {
+            val candidate = TrayIcon(createTrayImage(), "Song Linker", menu).apply {
                 isImageAutoSize = true
                 addActionListener { windowVisible = true }
             }
-            runCatching { SystemTray.getSystemTray().add(trayIcon) }
-                .onFailure { trayIcon = null }
+            runCatching {
+                SystemTray.getSystemTray().add(candidate)
+                trayIcon = candidate
+                trayAvailable = true
+            }.onFailure {
+                trayIcon = null
+                trayAvailable = false
+            }
         }
         onDispose {
             monitoringController.shutdown()
@@ -93,7 +110,14 @@ fun main(args: Array<String>) = application {
 
     if (windowVisible) {
         Window(
-            onCloseRequest = { windowVisible = false },
+            onCloseRequest = {
+                if (trayAvailable) {
+                    windowVisible = false
+                } else {
+                    monitoringController.shutdown()
+                    exitApplication()
+                }
+            },
             title = "Song Linker"
         ) {
             App(
