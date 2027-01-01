@@ -153,6 +153,7 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
                                 runCatching {
                                     val id = spotifyClientId.trim()
                                     require(id.isNotEmpty()) { "Enter your Spotify Client ID first." }
+                                    spotifySettings.writeClientId(id)
                                     val pkce = SpotifyOAuth.createPkceChallenge()
                                     spotifySettings.savePendingAuthorization(pkce.state, pkce.verifier)
                                     authLauncher.openAuthorizationUrl(SpotifyOAuth.authorizationUrl(id, pkce))
