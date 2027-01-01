@@ -36,7 +36,7 @@ These are three separate links. The apparent sequence emerges because one link's
 
 ## Project status
 
-**Foundation implementation is in progress.** The repository contains Android and Windows entry points, local link persistence, the independent two-track link model, validation, deterministic queue planning, PKCE authorization, callback state validation, token exchange and refresh, and platform-protected token storage. Spotify catalog search/track selection, playback and queue API clients, a conservative queue automation engine, and Home-screen Start/Stop controls are implemented. Android now has a user-started foreground monitoring service with a persistent Stop notification; Windows now has a tray icon that hides/reopens the window and keeps its monitoring worker alive while the window is hidden. Light, dark, and system appearance preferences plus a configurable, locally saved 5/10/15/30-second monitoring interval are available in Settings. Song-link backup and restore are now available through Android's document picker and the Windows file chooser; restore validates the complete file before replacing local links. Latest CI verification is in progress; real-account end-to-end behaviour and physical-device acceptance still need verification. Android OS policy/battery limits and Spotify API access-tier restrictions apply.
+**Foundation implementation is in progress.** The repository contains Android and Windows entry points, local link persistence, the independent two-track link model, validation, deterministic queue planning, PKCE authorization, callback state validation, token exchange and refresh, and platform-protected token storage. Spotify catalog search/track selection, playback and queue API clients, a conservative queue automation engine, and Home-screen Start/Stop controls are implemented. Android now has a user-started foreground monitoring service with a persistent Stop notification; Windows now has a tray icon that hides/reopens the window and keeps its monitoring worker alive while the window is hidden. Light, dark, and system appearance preferences plus a configurable, locally saved 5/10/15/30-second monitoring interval are available in Settings. Song-link backup and restore are now available through Android's document picker and the Windows file chooser; restore validates the complete file before replacing local links. Real-account end-to-end behaviour and physical-device acceptance still need verification. Android OS policy/battery limits and Spotify API access-tier restrictions apply.
 
 See:
 - [Product specification](docs/PRODUCT_SPEC.md)
@@ -47,6 +47,7 @@ See:
 - [Playback automation behaviour](docs/PLAYBACK_AUTOMATION.md)
 - [Backup and restore](docs/BACKUP_RESTORE.md)
 - [Platform validation](docs/PLATFORM_VALIDATION.md)
+- [Release checklist](docs/RELEASE_CHECKLIST.md)
 - [Contributor guide](CONTRIBUTING.md)
 - [Agent instructions](AGENTS.md)
 
