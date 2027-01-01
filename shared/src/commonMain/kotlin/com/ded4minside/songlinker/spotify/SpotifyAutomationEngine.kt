@@ -192,7 +192,7 @@ class SpotifyAutomationEngine(
                     }
                 }
                 applyRateLimit(error)
-                if (error.statusCode in 400..499 && error.statusCode != 408 && error.statusCode != 429) {
+                if (error.statusCode == 429 || (error.statusCode in 400..499 && error.statusCode != 408)) {
                     recentlyQueued.remove(key)
                     persistAttemptsBestEffort()
                 }
