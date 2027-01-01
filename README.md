@@ -36,7 +36,7 @@ These are three separate links. The apparent sequence emerges because one link's
 
 ## Project status
 
-**Spotify sign-in implementation is in progress.** The repository contains Android and Windows entry points, local link persistence, the independent two-track link model, validation, deterministic queue planning, PKCE authorization, callback state validation, token exchange and refresh, and platform-protected token storage. Android and Windows OAuth callback routing have been implemented, but the latest changes still require CI verification and real-account testing. Spotify catalog search, live playback polling, and platform background workers remain to be implemented.
+**Spotify sign-in implementation is in progress.** The repository contains Android and Windows entry points, local link persistence, the independent two-track link model, validation, deterministic queue planning, PKCE authorization, callback state validation, token exchange and refresh, and platform-protected token storage. Android and Windows OAuth callback routing and Spotify catalog search/track selection have been implemented, but the latest changes still require CI verification and real-account testing. Live playback polling, queue insertion, and platform background workers remain to be implemented.
 
 See:
 - [Product specification](docs/PRODUCT_SPEC.md)
