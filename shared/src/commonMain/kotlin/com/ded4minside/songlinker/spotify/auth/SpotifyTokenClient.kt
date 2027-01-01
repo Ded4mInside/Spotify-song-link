@@ -1,5 +1,8 @@
 package com.ded4minside.songlinker.spotify.auth
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
 data class SpotifyTokens(
     val accessToken: String,
     val refreshToken: String,
@@ -14,22 +17,26 @@ data class SpotifyTokens(
 object SpotifyTokenClient {
     suspend fun exchangeAuthorizationCode(clientId: String, code: String, verifier: String, nowEpochMillis: Long): SpotifyTokens {
         require(clientId.isNotBlank() && code.isNotBlank() && verifier.isNotBlank())
-        return requestSpotifyToken(mapOf(
-            "grant_type" to "authorization_code",
-            "client_id" to clientId,
-            "code" to code,
-            "redirect_uri" to SpotifyOAuth.REDIRECT_URI,
-            "code_verifier" to verifier
-        ), nowEpochMillis)
+        return withContext(Dispatchers.IO) {
+            requestSpotifyToken(mapOf(
+                "grant_type" to "authorization_code",
+                "client_id" to clientId,
+                "code" to code,
+                "redirect_uri" to SpotifyOAuth.REDIRECT_URI,
+                "code_verifier" to verifier
+            ), nowEpochMillis)
+        }
     }
 
     suspend fun refresh(clientId: String, refreshToken: String, nowEpochMillis: Long): SpotifyTokens {
         require(clientId.isNotBlank() && refreshToken.isNotBlank())
-        return requestSpotifyToken(mapOf(
-            "grant_type" to "refresh_token",
-            "client_id" to clientId,
-            "refresh_token" to refreshToken
-        ), nowEpochMillis)
+        return withContext(Dispatchers.IO) {
+            requestSpotifyToken(mapOf(
+                "grant_type" to "refresh_token",
+                "client_id" to clientId,
+                "refresh_token" to refreshToken
+            ), nowEpochMillis).copy(refreshToken = refreshToken)
+        }
     }
 }
 
