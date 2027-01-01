@@ -8,34 +8,79 @@ sealed interface SpotifyCallbackResult {
 }
 
 object SpotifyOAuthCallback {
-    suspend fun handle(uri: String, storage: SpotifyClientSettingsStorage, nowEpochMillis: Long): SpotifyCallbackResult {
-        val callback = runCatching { parseCallback(uri) }.getOrElse {
+    suspend fun handle(
+        uri: String,
+        storage: SpotifyClientSettingsStorage,
+        nowEpochMillis: Long,
+        exchangeCode: suspend (clientId: String, code: String, verifier: String, nowMillis: Long) -> SpotifyTokens =
+            { clientId, code, verifier, now ->
+                SpotifyTokenClient.exchangeAuthorizationCode(clientId, code, verifier, now)
+            }
+    ): SpotifyCallbackResult {
+        val callback = try {
+            parseCallback(uri)
+        } catch (_: Exception) {
             return SpotifyCallbackResult.Failed("Spotify returned an invalid sign-in callback.")
         }
-        val pending = storage.readPendingAuthorization()
-            ?: return SpotifyCallbackResult.Failed("No Spotify sign-in was pending. Start Connect Spotify again.")
+
+        val pending = try {
+            storage.readPendingAuthorization()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            return SpotifyCallbackResult.Failed("Could not read the pending Spotify sign-in. Please try again.")
+        } ?: return SpotifyCallbackResult.Failed("No Spotify sign-in was pending. Start Connect Spotify again.")
+
         if (!SpotifyOAuth.validateCallbackState(pending.state, callback["state"])) {
-            storage.clearPendingAuthorization()
+            clearPendingSafely(storage)
             return SpotifyCallbackResult.Failed("Spotify sign-in state did not match. Please try again.")
         }
+
         val error = callback["error"]
         if (error != null) {
-            storage.clearPendingAuthorization()
+            clearPendingSafely(storage)
             return SpotifyCallbackResult.Failed("Spotify authorization was not approved: $error")
         }
+
         val code = callback["code"]
-            ?: return SpotifyCallbackResult.Failed("Spotify callback did not contain an authorization code.")
-        val clientId = storage.readClientId()
-            ?: return SpotifyCallbackResult.Failed("Spotify Client ID is missing.")
+        if (code.isNullOrBlank()) {
+            clearPendingSafely(storage)
+            return SpotifyCallbackResult.Failed("Spotify callback did not contain an authorization code.")
+        }
+
+        val clientId = try {
+            storage.readClientId()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            clearPendingSafely(storage)
+            return SpotifyCallbackResult.Failed("Could not read the Spotify Client ID. Check Settings and try again.")
+        }
+        if (clientId.isNullOrBlank()) {
+            clearPendingSafely(storage)
+            return SpotifyCallbackResult.Failed("Spotify Client ID is missing.")
+        }
+
         return try {
-            val tokens = SpotifyTokenClient.exchangeAuthorizationCode(clientId, code, pending.verifier, nowEpochMillis)
+            val tokens = exchangeCode(clientId, code, pending.verifier, nowEpochMillis)
             storage.saveTokens(tokens)
             storage.clearPendingAuthorization()
             SpotifyCallbackResult.Connected
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
+            clearPendingSafely(storage)
             SpotifyCallbackResult.Failed("Could not complete Spotify sign-in. Check your Client ID and redirect URI, then try again.")
+        }
+    }
+
+    private suspend fun clearPendingSafely(storage: SpotifyClientSettingsStorage) {
+        try {
+            storage.clearPendingAuthorization()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // A failed cleanup must not hide the original callback failure.
         }
     }
 
