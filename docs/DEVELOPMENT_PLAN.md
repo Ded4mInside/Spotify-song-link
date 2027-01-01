@@ -44,7 +44,7 @@
 - [x] Connect private app storage on Android and per-user application storage on Windows.
 - [x] Add user-facing backup export/import flows and local settings persistence.
 - [x] Implement create, edit, enable/disable, and delete operations in the Links screen.
-- [ ] Implement drag/reorder operations.
+- [x] Implement persistent link reordering with Move up / Move down controls.
 - [x] Document per-user Spotify Developer app creation and Client ID setup.
 - [x] Implement Spotify Client ID configuration, PKCE connection controls, and visible Spotify Premium warnings.
 - [x] Add platform-protected credential storage (Android Keystore and Windows DPAPI).
@@ -70,17 +70,17 @@
 - [x] Prevent immediate duplicate attempts across repeated polls, uncertain network outcomes, and app restarts with a persisted local cooldown; recheck the live queue before each enqueue.
 - [x] Inspect the live queue before enqueueing and reconcile against the first three upcoming positions.
 - [x] Define and test deterministic behaviour when multiple links match.
-- [ ] Add structured diagnostics without logging tokens or sensitive data.
+- [x] Add bounded, in-memory diagnostic categories without tokens or sensitive data.
 
 **Exit criteria:** automated integration tests and manual tests demonstrate correct queue behaviour.
 
 ## Phase 5 — Platform lifecycle
 
 - [x] Add user-started Android foreground monitoring service with a low-distraction notification and Stop action.
-- [ ] Android boot-start option where permitted by OS policy and user settings.
+- [x] Add opt-in Android boot-start where permitted by OS policy. Physical-device validation remains required.
 - [x] Add Windows background worker and system-tray controls for open, start, stop, and exit.
 - [x] Add optional Windows launch-at-sign-in and close-to-tray behaviour.
-- [ ] Graceful pause/resume across network and Spotify availability changes.
+- [x] Retry transient network and Spotify failures with bounded backoff. Real-device recovery validation remains required.
 
 **Exit criteria:** monitoring lifecycle is understandable, controllable, and resilient within OS limits.
 
@@ -91,7 +91,7 @@
 - [ ] Error-state and troubleshooting review.
 - [ ] Android APK build and installation testing on a physical device.
 - [ ] Windows installer build and clean-machine testing.
-- [ ] GitHub Actions release workflow.
+- [x] Add a manually dispatched release-candidate workflow with checksums. Signing secrets and release approval remain required.
 - [ ] README setup guide, screenshots, privacy notes, and support instructions.
 - [ ] Licence selection and release checklist approved by the project owner.
 - [ ] Spotify Business access and required endpoint approval for general-public distribution, if the project is to be offered publicly.
