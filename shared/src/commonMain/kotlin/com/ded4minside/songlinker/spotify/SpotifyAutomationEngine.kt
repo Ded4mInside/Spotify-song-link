@@ -22,7 +22,8 @@ class SpotifyAutomationEngine(
     private val settings: SpotifyClientSettingsStorage,
     private val nowMillis: () -> Long,
     private val planner: QueuePlanner = QueuePlanner(),
-    private val duplicateCooldownMillis: Long = 30_000L
+    private val duplicateCooldownMillis: Long = 30_000L,
+    private val playback: SpotifyPlaybackGateway = SpotifyPlaybackClient
 ) {
     private val recentlyQueued = mutableMapOf<String, Long>()
 
@@ -41,7 +42,7 @@ class SpotifyAutomationEngine(
         }
 
         val snapshot = try {
-            SpotifyPlaybackClient.getSnapshot(tokens.accessToken)
+            playback.getSnapshot(tokens.accessToken)
         } catch (error: Throwable) {
             return AutomationPollReport(statusMessage = error.message ?: "Could not read Spotify playback.")
         } ?: return AutomationPollReport(statusMessage = "No Spotify track is currently playing.")
@@ -69,7 +70,7 @@ class SpotifyAutomationEngine(
             val lastAddedAt = recentlyQueued[key]
             if (lastAddedAt != null && now - lastAddedAt < duplicateCooldownMillis) continue
             try {
-                SpotifyPlaybackClient.addToQueue(tokens.accessToken, track.uri)
+                playback.addToQueue(tokens.accessToken, track.uri)
                 recentlyQueued[key] = now
                 added += track.id
             } catch (error: Throwable) {
