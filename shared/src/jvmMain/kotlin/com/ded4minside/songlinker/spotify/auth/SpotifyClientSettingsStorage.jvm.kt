@@ -29,4 +29,7 @@ class DesktopSpotifyClientSettingsStorage : SpotifyClientSettingsStorage {
     override suspend fun clearPendingAuthorization() {
         File(file.parentFile, "spotify-pending-auth.txt").delete()
     }
+    override suspend fun saveTokens(tokens: SpotifyTokens) = DesktopSpotifyTokenVault.save(tokens)
+    override suspend fun readTokens(): SpotifyTokens? = DesktopSpotifyTokenVault.read()
+    override suspend fun clearTokens() = DesktopSpotifyTokenVault.clear()
 }
