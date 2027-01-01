@@ -43,6 +43,34 @@ internal object AndroidSpotifyTokenVault {
     fun clear(context: Context) {
         check(context.getSharedPreferences(pref, Context.MODE_PRIVATE).edit().remove("payload").commit())
     }
+    fun savePending(context: Context, state: String, verifier: String) {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, key())
+        val encrypted = cipher.doFinal((state + "\n" + verifier).toByteArray(Charsets.UTF_8))
+        val packed = ByteBuffer.allocate(4 + cipher.iv.size + encrypted.size).putInt(cipher.iv.size).put(cipher.iv).put(encrypted).array()
+        check(context.getSharedPreferences(pref, Context.MODE_PRIVATE).edit()
+            .putString("pending_payload", Base64.encodeToString(packed, Base64.NO_WRAP)).commit())
+    }
+
+    fun readPending(context: Context): PendingSpotifyAuthorization? {
+        val encoded = context.getSharedPreferences(pref, Context.MODE_PRIVATE).getString("pending_payload", null) ?: return null
+        val packed = Base64.decode(encoded, Base64.NO_WRAP)
+        val buffer = ByteBuffer.wrap(packed)
+        val ivSize = buffer.int
+        require(ivSize in 12..16 && buffer.remaining() > ivSize)
+        val iv = ByteArray(ivSize).also(buffer::get)
+        val encrypted = ByteArray(buffer.remaining()).also(buffer::get)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, iv))
+        val fields = cipher.doFinal(encrypted).toString(Charsets.UTF_8).split("\n", limit = 2)
+        if (fields.size != 2) return null
+        return PendingSpotifyAuthorization(fields[0], fields[1])
+    }
+
+    fun clearPending(context: Context) {
+        check(context.getSharedPreferences(pref, Context.MODE_PRIVATE).edit().remove("pending_payload").commit())
+    }
+
 
     private fun key(): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
