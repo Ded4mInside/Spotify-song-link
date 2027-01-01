@@ -57,7 +57,7 @@
 - [x] Implement token exchange/refresh and platform-protected token storage.
 - [x] Implement catalog search and explicit track selection.
 - [x] Persist the exact Spotify track URI selected by the user.
-- [x] Implement playback-state and queue API clients.
+- [x] Implement playback-state and queue API clients with scope-aware track-ID extraction and regression tests.
 - [x] Add visible Premium/access-tier guidance and Retry-After handling (real-account verification still pending).
 
 **Exit criteria:** an authenticated eligible test account can search tracks and read playback/queue state.
