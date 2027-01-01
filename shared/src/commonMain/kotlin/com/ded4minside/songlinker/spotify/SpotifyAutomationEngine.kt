@@ -46,8 +46,6 @@ class SpotifyAutomationEngine(
             } else storedTokens
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (cancelled: CancellationException) {
-            throw cancelled
         } catch (error: Exception) {
             return AutomationPollReport(statusMessage = error.message ?: "Could not refresh Spotify session.")
         }
@@ -76,7 +74,9 @@ class SpotifyAutomationEngine(
 
         val now = nowMillis()
         recentlyQueued.entries.removeAll { now - it.value >= duplicateCooldownMillis }
-        val links = try { repository.getAll() } catch (error: Exception) {
+        val links = try { repository.getAll() } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
             return AutomationPollReport(currentId, true, statusMessage = "Could not load saved links.")
         }
         val candidates = planner.plan(snapshot.queue, links)
@@ -90,8 +90,8 @@ class SpotifyAutomationEngine(
                 recentlyQueued[key] = now
                 added += track.id
             } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
+                throw cancelled
+            } catch (error: Exception) {
                 if (error is SpotifyApiException && error.statusCode == 429) {
                     retryNotBeforeMillis = nowMillis() + (error.retryAfterSeconds ?: 5L).coerceAtLeast(1L) * 1_000L
                 }
