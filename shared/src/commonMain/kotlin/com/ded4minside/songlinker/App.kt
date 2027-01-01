@@ -38,6 +38,7 @@ import com.ded4minside.songlinker.spotify.auth.SpotifyOAuth
 import com.ded4minside.songlinker.spotify.auth.SpotifyOAuthCallback
 import com.ded4minside.songlinker.spotify.auth.SpotifyCallbackResult
 import com.ded4minside.songlinker.spotify.auth.SpotifyTokenClient
+import com.ded4minside.songlinker.spotify.auth.SpotifyCatalogClient
 import kotlinx.coroutines.launch
 
 private enum class AppTab(val label: String) {
@@ -127,7 +128,17 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
                                     .onFailure { storageMessage = "Could not update link: ${it.message ?: "unknown error"}" }
                             }
                         },
-                        nowMillis = nowMillis
+                        nowMillis = nowMillis,
+                        spotifyConnected = spotifyConnected,
+                        onSearchTracks = { query ->
+                            val stored = spotifySettings.readTokens()
+                                ?: error("Connect Spotify in Settings before searching.")
+                            val valid = if (stored.isExpired(nowMillis())) {
+                                SpotifyTokenClient.refresh(spotifyClientId, stored.refreshToken, nowMillis())
+                                    .also { spotifySettings.saveTokens(it) }
+                            } else stored
+                            SpotifyCatalogClient.searchTracks(valid.accessToken, query)
+                        }
                     )
                     AppTab.SETTINGS -> SettingsScreen(
                         clientId = spotifyClientId,
