@@ -1,5 +1,7 @@
 package com.ded4minside.songlinker
 
+import android.Manifest
+import android.app.Activity
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -8,6 +10,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.content.pm.PackageManager
 import android.os.IBinder
 import android.content.pm.ServiceInfo
 import com.ded4minside.songlinker.data.EncodedSongLinkRepository
@@ -160,6 +163,9 @@ class SpotifyMonitoringService : Service() {
 
 class AndroidMonitoringController(private val context: Context) : MonitoringController {
     override fun start() {
+        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            (context as? Activity)?.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4103)
+        }
         val intent = Intent(context, SpotifyMonitoringService::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent)
         else context.startService(intent)
