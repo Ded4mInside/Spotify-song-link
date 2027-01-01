@@ -1,5 +1,21 @@
 # Song Linker
 
+## Download Song Linker
+
+Choose the installer for your device. These are **preview builds** for testing.
+
+| Platform | Download | For |
+| --- | --- | --- |
+| **Android** | [Download Android APK](https://github.com/Ded4mInside/Spotify-song-link/releases/download/v0.1.0-preview.1/Song-Linker-Android-preview.apk) | Android phones and tablets |
+| **Windows** | [Download Windows MSI](https://github.com/Ded4mInside/Spotify-song-link/releases/download/v0.1.0-preview.1/Song-Linker-Windows-preview.msi) | Windows PCs |
+
+[View preview release and checksums](https://github.com/Ded4mInside/Spotify-song-link/releases/tag/v0.1.0-preview.1)
+
+The Android APK is a debug build. The Windows MSI is unsigned. Real Spotify account and installed-device testing are still pending. Download only the installer for your platform, and verify its checksum against the release if needed. GitHub's source archives are not installers.
+
+**Spotify Premium is required for automatic queueing.** You also need an eligible Spotify Developer app. See the setup guide below.
+
+
 A cross-platform Spotify song-linking automation application for **Android (primary)** and **Windows (secondary)**.
 
 > Working name: Song Linker. Final product branding can be chosen later.
