@@ -144,7 +144,11 @@ class SpotifyAutomationEngine(
                         throw cancelled
                     } catch (retryError: Exception) {
                         if (retryError is SpotifyApiException) applyRateLimit(retryError)
-                        if (retryError is SpotifyApiException && retryError.statusCode in 400..499 && retryError.statusCode != 408 && retryError.statusCode != 429) {
+                        if (retryError is SpotifyApiException && (
+                                retryError.statusCode == 429 ||
+                                (retryError.statusCode in 400..499 && retryError.statusCode != 408)
+                            )
+                        ) {
                             recentlyQueued.remove(key)
                         }
                         return AutomationPollReport(
