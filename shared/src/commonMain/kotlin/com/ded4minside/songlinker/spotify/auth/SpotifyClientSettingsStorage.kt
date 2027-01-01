@@ -10,6 +10,8 @@ interface SpotifyClientSettingsStorage {
     suspend fun saveTokens(tokens: SpotifyTokens)
     suspend fun readTokens(): SpotifyTokens?
     suspend fun clearTokens()
+    suspend fun readTheme(): String? = null
+    suspend fun writeTheme(theme: String) = Unit
 }
 
 data class PendingSpotifyAuthorization(val state: String, val verifier: String)
