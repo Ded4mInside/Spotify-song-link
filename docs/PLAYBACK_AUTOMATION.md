@@ -2,7 +2,7 @@
 
 ## Current implementation
 
-The shared automation engine uses the Spotify Web API through platform-specific HTTP clients.
+The shared automation engine uses the Spotify Web API through platform-specific HTTP clients. Playback JSON is parsed by direct object scope so nested album and artist IDs cannot be mistaken for the current track or queued track IDs; shared tests cover this Spotify response shape.
 
 1. Read the currently playing item from `GET /v1/me/player/currently-playing`.
 2. Read upcoming queue items from `GET /v1/me/player/queue`.
