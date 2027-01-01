@@ -104,6 +104,7 @@ private val WarningInk: Color @Composable get() = LocalPalette.current.warningIn
 fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsStorage, authLauncher: SpotifyAuthorizationLauncher, callbackUri: String? = null, nowMillis: () -> Long, monitoringController: MonitoringController? = null) {
     var selectedTab by remember { mutableStateOf(AppTab.HOME) }
     var selectedTheme by remember { mutableStateOf(AppTheme.SYSTEM) }
+    var pollingIntervalSeconds by remember { mutableStateOf(5) }
     val darkTheme = when (selectedTheme) {
         AppTheme.SYSTEM -> isSystemInDarkTheme()
         AppTheme.LIGHT -> false
@@ -128,6 +129,7 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
             runCatching { spotifySettings.readTheme() }.getOrNull()?.let { savedTheme ->
                 AppTheme.entries.firstOrNull { it.name == savedTheme }?.let { selectedTheme = it }
             }
+            pollingIntervalSeconds = (runCatching { spotifySettings.readPollingIntervalSeconds() }.getOrNull() ?: 5).coerceIn(5, 30)
             val tokens = spotifySettings.readTokens()
             if (tokens != null) {
                 if (tokens.isExpired(nowMillis())) {
@@ -167,6 +169,7 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
                         savedLinkCount = links.size,
                         spotifyConnected = spotifyConnected,
                         isMonitoring = isMonitoring,
+                        pollingIntervalSeconds = pollingIntervalSeconds,
                         automationMessage = automationMessage,
                         onStartMonitoring = {
                             if (!spotifyConnected) {
@@ -193,7 +196,7 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
                                             } catch (_: Exception) {
                                                 "Connection issue · retrying in 5 seconds."
                                             }
-                                            delay(5_000L)
+                                            delay(pollingIntervalSeconds * 1_000L)
                                         }
                                     }
                                 }
@@ -249,6 +252,11 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
                         onThemeChange = { theme ->
                             selectedTheme = theme
                             scope.launch { runCatching { spotifySettings.writeTheme(theme.name) } }
+                        },
+                        pollingIntervalSeconds = pollingIntervalSeconds,
+                        onPollingIntervalChange = { seconds ->
+                            pollingIntervalSeconds = seconds
+                            scope.launch { runCatching { spotifySettings.writePollingIntervalSeconds(seconds) } }
                         },
                         clientId = spotifyClientId,
                         message = settingsMessage,
@@ -364,6 +372,7 @@ private fun HomeScreen(
     savedLinkCount: Int,
     spotifyConnected: Boolean,
     isMonitoring: Boolean,
+    pollingIntervalSeconds: Int,
     automationMessage: String,
     onStartMonitoring: () -> Unit,
     onStopMonitoring: () -> Unit
@@ -390,7 +399,7 @@ private fun HomeScreen(
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                if (isMonitoring) "Monitoring is active · Checks every 5 seconds" else if (spotifyConnected) "Account ready · Monitoring stopped" else "Set up Spotify in Settings",
+                if (isMonitoring) "Monitoring is active · Checks every $pollingIntervalSeconds seconds" else if (spotifyConnected) "Account ready · Monitoring stopped" else "Set up Spotify in Settings",
                 color = Sage,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold
@@ -463,6 +472,8 @@ private fun StatCard(value: String, label: String, modifier: Modifier = Modifier
 private fun SettingsScreen(
     theme: AppTheme,
     onThemeChange: (AppTheme) -> Unit,
+    pollingIntervalSeconds: Int,
+    onPollingIntervalChange: (Int) -> Unit,
     clientId: String,
     message: String?,
     connected: Boolean,
@@ -477,6 +488,7 @@ private fun SettingsScreen(
     ) {
         Text("Settings", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.SemiBold)
         ThemeSelector(theme, onThemeChange)
+        PollingIntervalSelector(pollingIntervalSeconds, onPollingIntervalChange)
         Column(
             modifier = Modifier.fillMaxWidth()
                 .background(Card, RoundedCornerShape(16.dp))
@@ -539,6 +551,35 @@ private fun ThemeSelector(selected: AppTheme, onSelect: (AppTheme) -> Unit) {
                         .background(if (active) Sage else Canvas, RoundedCornerShape(10.dp))
                         .clickable { onSelect(option) }
                         .padding(horizontal = 10.dp, vertical = 11.dp),
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PollingIntervalSelector(selectedSeconds: Int, onSelect: (Int) -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth()
+            .background(Card, RoundedCornerShape(16.dp))
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text("Monitoring interval", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text("How often Song Linker checks Spotify playback. Longer intervals make fewer API requests.", color = MutedInk, fontSize = 13.sp, lineHeight = 18.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(5, 10, 15, 30).forEach { seconds ->
+                val active = selectedSeconds == seconds
+                Text(
+                    text = seconds.toString() + "s",
+                    color = if (active) Color.White else Ink,
+                    fontSize = 13.sp,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                    modifier = Modifier.weight(1f)
+                        .background(if (active) Sage else Canvas, RoundedCornerShape(10.dp))
+                        .clickable { onSelect(seconds) }
+                        .padding(vertical = 11.dp),
                     textAlign = TextAlign.Center
                 )
             }
