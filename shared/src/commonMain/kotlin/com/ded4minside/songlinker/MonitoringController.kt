@@ -5,6 +5,7 @@ package com.ded4minside.songlinker
  * desktop keeps its worker alive independently of the Compose window.
  */
 interface MonitoringController {
+    val isRunning: Boolean get() = false
     fun start()
     fun stop()
 }
