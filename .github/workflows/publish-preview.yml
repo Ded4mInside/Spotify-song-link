@@ -56,10 +56,10 @@ jobs:
           - **Android** — Download `Song-Linker-Android-preview.apk` for Android phones and tablets.
           - **Windows** — Download `Song-Linker-Windows-preview.msi` for Windows PCs.
 
-          This preview includes redesigned Android and Windows navigation, dashboards, link editing, settings, and Spotify track artwork. This is an early testing preview. The Android APK is a debug build and the Windows MSI is unsigned. Both builds and shared tests passed in CI at commit `ffae7b8`. Real Spotify account and installed-device testing remain pending.
+          This preview includes redesigned Android and Windows navigation, dashboards, link editing, settings, and Spotify track artwork. This is an early testing preview. The Android APK is a debug build and the Windows MSI is unsigned. Both builds and shared tests passed in CI at commit `ffae7b8`. The installers were built from [source commit ffae7b8](https://github.com/Ded4mInside/Spotify-song-link/commit/ffae7b8f11d4889dc85dc548add4ca4bf98b69fe) on the development branch. The release tag points to the repository homepage revision. Real Spotify account and installed-device testing remain pending.
 
           Automatic queueing requires Spotify Premium and an eligible Spotify Developer app. See SHA256SUMS.txt to verify the installers. GitHub's automatically generated source archives are not installers.
           NOTES
           gh release create "$tag" Song-Linker-Android-preview.apk Song-Linker-Windows-preview.msi SHA256SUMS.txt \
-            --target ffae7b8f11d4889dc85dc548add4ca4bf98b69fe --prerelease \
+            --target main --prerelease \
             --title "Song Linker 0.1.0 Preview 2" --notes-file release-notes.md
