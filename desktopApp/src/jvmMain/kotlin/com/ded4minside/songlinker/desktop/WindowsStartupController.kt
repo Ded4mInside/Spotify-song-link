@@ -37,7 +37,7 @@ class WindowsStartupController : StartupController {
         val app = executable ?: error("Launch at sign-in is available only in the installed Windows app.")
         val key = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run"
         val command = if (enabled) {
-            listOf("reg.exe", "add", key, "/v", "Song Linker", "/t", "REG_SZ", "/d", "\"\${app.absolutePath}\"", "/f")
+            listOf("reg.exe", "add", key, "/v", "Song Linker", "/t", "REG_SZ", "/d", "\"" + app.absolutePath + "\"", "/f")
         } else {
             listOf("reg.exe", "delete", key, "/v", "Song Linker", "/f")
         }
