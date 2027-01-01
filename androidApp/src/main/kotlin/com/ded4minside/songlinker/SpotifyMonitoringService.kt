@@ -54,7 +54,10 @@ class SpotifyMonitoringService : Service() {
                 } else {
                     startForeground(NOTIFICATION_ID, notification("Monitoring Spotify playback"))
                 }
-                getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(KEY_RUNNING, true).apply()
+                getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+                    .putBoolean(KEY_RUNNING, true)
+                    .putLong(KEY_HEARTBEAT, System.currentTimeMillis())
+                    .apply()
                 if (monitoringJob?.isActive != true) startMonitoring()
             }
         }
@@ -131,6 +134,9 @@ class SpotifyMonitoringService : Service() {
     }
 
     private fun updateNotification(message: String) {
+        getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .putLong(KEY_HEARTBEAT, System.currentTimeMillis())
+            .apply()
         getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(message))
     }
 
@@ -161,6 +167,7 @@ class SpotifyMonitoringService : Service() {
         const val ACTION_STOP = "com.ded4minside.songlinker.action.STOP_MONITORING"
         internal const val PREFS_NAME = "song_linker_monitoring_state"
         internal const val KEY_RUNNING = "running"
+        internal const val KEY_HEARTBEAT = "heartbeat"
         private const val CHANNEL_ID = "song_linker_monitoring"
         private const val NOTIFICATION_ID = 4102
         private const val POLL_INTERVAL_MILLIS = 5_000L
@@ -169,8 +176,12 @@ class SpotifyMonitoringService : Service() {
 
 class AndroidMonitoringController(private val context: Context) : MonitoringController {
     override val isRunning: Boolean
-        get() = context.getSharedPreferences(SpotifyMonitoringService.PREFS_NAME, Context.MODE_PRIVATE)
-            .getBoolean(SpotifyMonitoringService.KEY_RUNNING, false)
+        get() {
+            val preferences = context.getSharedPreferences(SpotifyMonitoringService.PREFS_NAME, Context.MODE_PRIVATE)
+            val heartbeat = preferences.getLong(SpotifyMonitoringService.KEY_HEARTBEAT, 0L)
+            return preferences.getBoolean(SpotifyMonitoringService.KEY_RUNNING, false) &&
+                heartbeat > 0L && System.currentTimeMillis() - heartbeat < 90_000L
+        }
 
     override fun start() {
         if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
