@@ -1,13 +1,17 @@
 package com.ded4minside.songlinker
 
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.ded4minside.songlinker.App
+import com.ded4minside.songlinker.BackupController
 import com.ded4minside.songlinker.data.EncodedSongLinkRepository
 import com.ded4minside.songlinker.data.SongLinkTextStorage
 import com.ded4minside.songlinker.spotify.auth.AndroidSpotifyClientSettingsStorage
@@ -39,21 +43,68 @@ private class AndroidSongLinkStorage(context: Context) : SongLinkTextStorage {
 
 }
 
-class MainActivity : ComponentActivity() {
+class MainActivity : ComponentActivity(), BackupController {
+    private lateinit var createBackupLauncher: ActivityResultLauncher<String>
+    private lateinit var openBackupLauncher: ActivityResultLauncher<Array<String>>
+    private var pendingBackupContents: String? = null
+    private var exportCallback: ((Result<Unit>) -> Unit)? = null
+    private var importCallback: ((Result<String>) -> Unit)? = null
     private var callbackUri by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        createBackupLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+            val callback = exportCallback.also { exportCallback = null }
+            val contents = pendingBackupContents.also { pendingBackupContents = null }
+            if (uri == null || contents == null) {
+                callback?.invoke(Result.failure(IllegalStateException("Backup export was cancelled.")))
+            } else {
+                callback?.invoke(runCatching {
+                    contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(contents) }
+                        ?: error("Could not open the selected backup destination.")
+                })
+            }
+        }
+        openBackupLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            val callback = importCallback.also { importCallback = null }
+            if (uri == null) {
+                callback?.invoke(Result.failure(IllegalStateException("Backup import was cancelled.")))
+            } else {
+                callback?.invoke(runCatching {
+                    contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                        ?: error("Could not read the selected backup file.")
+                })
+            }
+        }
         callbackUri = intent?.data?.toString()
         val repository = EncodedSongLinkRepository(AndroidSongLinkStorage(this))
         setContent {
-            App(repository = repository, spotifySettings = AndroidSpotifyClientSettingsStorage(this@MainActivity), authLauncher = AndroidSpotifyAuthorizationLauncher(this@MainActivity), callbackUri = callbackUri, nowMillis = { System.currentTimeMillis() }, monitoringController = AndroidMonitoringController(this@MainActivity))
+            App(backupController = this@MainActivity, repository = repository, spotifySettings = AndroidSpotifyClientSettingsStorage(this@MainActivity), authLauncher = AndroidSpotifyAuthorizationLauncher(this@MainActivity), callbackUri = callbackUri, nowMillis = { System.currentTimeMillis() }, monitoringController = AndroidMonitoringController(this@MainActivity))
         }
     }
 
-    override fun onNewIntent(intent: android.content.Intent) {
+    override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         callbackUri = intent.data?.toString()
     }
 }
+
+    override fun exportBackup(contents: String, onComplete: (Result<Unit>) -> Unit) {
+        if (exportCallback != null) {
+            onComplete(Result.failure(IllegalStateException("A backup export is already in progress.")))
+            return
+        }
+        pendingBackupContents = contents
+        exportCallback = onComplete
+        createBackupLauncher.launch("song-linker-backup.songlink")
+    }
+
+    override fun importBackup(onComplete: (Result<String>) -> Unit) {
+        if (importCallback != null) {
+            onComplete(Result.failure(IllegalStateException("A backup import is already in progress.")))
+            return
+        }
+        importCallback = onComplete
+        openBackupLauncher.launch(arrayOf("application/octet-stream", "text/plain", "application/json"))
+    }
