@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.sp
 import com.ded4minside.songlinker.domain.SongLink
 import com.ded4minside.songlinker.domain.SongLinkRepository
 import com.ded4minside.songlinker.spotify.auth.SpotifyClientSettingsStorage
+import com.ded4minside.songlinker.spotify.auth.SpotifyAuthorizationLauncher
+import com.ded4minside.songlinker.spotify.auth.SpotifyOAuth
 import kotlinx.coroutines.launch
 
 private enum class AppTab(val label: String) {
@@ -50,7 +52,7 @@ private val WarningBackground = Color(0xFFF3EBDD)
 private val WarningInk = Color(0xFF735A37)
 
 @Composable
-fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsStorage, nowMillis: () -> Long) {
+fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsStorage, authLauncher: SpotifyAuthorizationLauncher, nowMillis: () -> Long) {
     var selectedTab by remember { mutableStateOf(AppTab.HOME) }
     var links by remember { mutableStateOf<List<SongLink>>(emptyList()) }
     var storageMessage by remember { mutableStateOf<String?>(null) }
@@ -113,6 +115,18 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
                                 runCatching { spotifySettings.writeClientId(spotifyClientId.trim()) }
                                     .onSuccess { settingsMessage = "Client ID saved on this device." }
                                     .onFailure { settingsMessage = "Could not save Spotify settings." }
+                            }
+                        },
+                        onConnectSpotify = {
+                            scope.launch {
+                                runCatching {
+                                    val id = spotifyClientId.trim()
+                                    require(id.isNotEmpty()) { "Enter your Spotify Client ID first." }
+                                    val pkce = SpotifyOAuth.createPkceChallenge()
+                                    spotifySettings.savePendingAuthorization(pkce.state, pkce.verifier)
+                                    authLauncher.openAuthorizationUrl(SpotifyOAuth.authorizationUrl(id, pkce))
+                                }.onSuccess { settingsMessage = "Spotify sign-in opened in your browser. Complete approval there." }
+                                    .onFailure { settingsMessage = it.message ?: "Could not start Spotify sign-in." }
                             }
                         }
                     )
@@ -274,7 +288,8 @@ private fun SettingsScreen(
     clientId: String,
     message: String?,
     onClientIdChange: (String) -> Unit,
-    onSaveClientId: () -> Unit
+    onSaveClientId: () -> Unit,
+    onConnectSpotify: () -> Unit
 ) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -313,7 +328,8 @@ private fun SettingsScreen(
                     .padding(horizontal = 16.dp, vertical = 11.dp)
             )
             message?.let { Text(it, color = Sage, fontSize = 12.sp) }
-            Text("Sign-in and token handling are being connected next.", color = MutedInk, fontSize = 12.sp)
+            Text("Connect Spotify", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.background(Color(0xFF477A5D), RoundedCornerShape(10.dp)).clickable(onClick = onConnectSpotify).padding(horizontal = 16.dp, vertical = 11.dp))
+            Text("This starts Spotify PKCE authorization. Callback processing and token exchange are still under development.", color = MutedInk, fontSize = 12.sp)
         }
         SettingsRow("Monitoring", "Not running")
         SettingsRow("About", "Song Linker · Version 0.1.0")
