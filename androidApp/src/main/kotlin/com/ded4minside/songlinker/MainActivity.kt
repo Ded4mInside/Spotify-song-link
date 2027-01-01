@@ -47,7 +47,7 @@ class MainActivity : ComponentActivity() {
         callbackUri = intent?.data?.toString()
         val repository = EncodedSongLinkRepository(AndroidSongLinkStorage(this))
         setContent {
-            App(repository = repository, spotifySettings = AndroidSpotifyClientSettingsStorage(this@MainActivity), authLauncher = AndroidSpotifyAuthorizationLauncher(this@MainActivity), callbackUri = callbackUri, nowMillis = { System.currentTimeMillis() })
+            App(repository = repository, spotifySettings = AndroidSpotifyClientSettingsStorage(this@MainActivity), authLauncher = AndroidSpotifyAuthorizationLauncher(this@MainActivity), callbackUri = callbackUri, nowMillis = { System.currentTimeMillis() }, monitoringController = AndroidMonitoringController(this@MainActivity))
         }
     }
 
