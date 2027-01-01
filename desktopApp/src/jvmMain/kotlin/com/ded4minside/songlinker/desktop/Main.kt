@@ -1,5 +1,10 @@
 package com.ded4minside.songlinker.desktop
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import com.ded4minside.songlinker.App
@@ -7,6 +12,7 @@ import com.ded4minside.songlinker.data.EncodedSongLinkRepository
 import com.ded4minside.songlinker.data.SongLinkTextStorage
 import com.ded4minside.songlinker.spotify.auth.DesktopSpotifyClientSettingsStorage
 import com.ded4minside.songlinker.spotify.auth.DesktopSpotifyAuthorizationLauncher
+import com.ded4minside.songlinker.spotify.auth.SpotifyOAuth
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -37,12 +43,18 @@ private class DesktopSongLinkStorage : SongLinkTextStorage {
     }
 }
 
-fun main() = application {
+fun main(args: Array<String>) = application {
+    var callbackUri by remember {
+        mutableStateOf(args.firstOrNull { it.substringBefore('?') == SpotifyOAuth.REDIRECT_URI })
+    }
+    LaunchedEffect(Unit) {
+        runCatching { WindowsUriProtocol.registerIfPackaged() }
+    }
     val repository = EncodedSongLinkRepository(DesktopSongLinkStorage())
     Window(
         onCloseRequest = ::exitApplication,
         title = "Song Linker"
     ) {
-        App(repository = repository, spotifySettings = DesktopSpotifyClientSettingsStorage(), authLauncher = DesktopSpotifyAuthorizationLauncher(), nowMillis = { System.currentTimeMillis() })
+        App(repository = repository, spotifySettings = DesktopSpotifyClientSettingsStorage(), authLauncher = DesktopSpotifyAuthorizationLauncher(), callbackUri = callbackUri, nowMillis = { System.currentTimeMillis() })
     }
 }
