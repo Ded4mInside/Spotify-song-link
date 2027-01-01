@@ -123,7 +123,7 @@ class SpotifyMonitoringService : Service() {
             Notification.Builder(this)
         }
         return builder
-            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setSmallIcon(R.drawable.ic_song_linker_notification)
             .setContentTitle("Song Linker is monitoring")
             .setContentText(message.take(120))
             .setContentIntent(openApp)
