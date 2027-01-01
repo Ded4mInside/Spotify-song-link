@@ -1,45 +1,49 @@
 package com.ded4minside.songlinker
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ded4minside.songlinker.domain.SongLink
 import com.ded4minside.songlinker.domain.SongLinkValidator
 import com.ded4minside.songlinker.domain.SpotifyTrack
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-
-private val LinkInk: Color @Composable get() = Ink
-private val LinkMuted: Color @Composable get() = MutedInk
-private val LinkSage: Color @Composable get() = Sage
-private val LinkCard: Color @Composable get() = Card
 
 @Composable
 internal fun LinksManagerScreen(
@@ -52,185 +56,140 @@ internal fun LinksManagerScreen(
     spotifyConnected: Boolean,
     onSearchTracks: suspend (String) -> List<SpotifyTrack>
 ) {
-    val scrollState = rememberScrollState()
     var editorOpen by remember { mutableStateOf(false) }
-    var editingId by remember { mutableStateOf<String?>(null) }
-    var primaryUri by remember { mutableStateOf("") }
-    var primaryName by remember { mutableStateOf("") }
-    var primaryArtist by remember { mutableStateOf("") }
-    var followUri by remember { mutableStateOf("") }
-    var followName by remember { mutableStateOf("") }
-    var followArtist by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf<String?>(null) }
-    var pendingDeleteId by remember { mutableStateOf<String?>(null) }
+    var editing by remember { mutableStateOf<SongLink?>(null) }
+    var pendingDelete by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(editorOpen, editingId) {
-        if (editorOpen) scrollState.animateScrollTo(0)
+    fun closeEditor() {
+        editorOpen = false
+        editing = null
     }
-
-    fun clearEditor() {
-        editingId = null
-        primaryUri = ""
-        primaryName = ""
-        primaryArtist = ""
-        followUri = ""
-        followName = ""
-        followArtist = ""
-        error = null
-    }
-
-    fun edit(link: SongLink) {
-        editingId = link.id
-        primaryUri = link.primaryTrack.uri
-        primaryName = link.primaryTrack.name
-        primaryArtist = link.primaryTrack.artists.joinToString(", ")
-        followUri = link.followUpTrack.uri
-        followName = link.followUpTrack.name
-        followArtist = link.followUpTrack.artists.joinToString(", ")
-        error = null
+    fun openEditor(link: SongLink?) {
+        editing = link
+        pendingDelete = null
         editorOpen = true
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(scrollState).padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                LabelText("Your links", 25, LinkInk, FontWeight.SemiBold)
-                Spacer(Modifier.height(3.dp))
-                LabelText("Each rule connects one primary song to one follow-up.", 13, LinkMuted)
-            }
-            ActionChip(if (editorOpen) "Close" else "+ Create") {
-                if (editorOpen) {
-                    editorOpen = false
-                    clearEditor()
-                } else {
-                    clearEditor()
-                    editorOpen = true
-                }
-            }
-        }
-
-        if (editorOpen) {
-            Column(
-                modifier = Modifier.fillMaxWidth().background(LinkCard, RoundedCornerShape(20.dp)).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(9.dp)
-            ) {
-                LabelText(if (editingId == null) "New song link" else "Edit song link", 17, LinkInk, FontWeight.SemiBold)
-                LabelText("PRIMARY SONG", 10, LinkSage, FontWeight.Bold)
-                SpotifyTrackSearchField("Search primary song", spotifyConnected, onSearchTracks) { track ->
-                    primaryName = track.name
-                    primaryArtist = track.artists.joinToString(", ")
-                    primaryUri = track.uri
-                }
-                EntryField(primaryName, { primaryName = it }, "Song title")
-                EntryField(primaryArtist, { primaryArtist = it }, "Artist name")
-                EntryField(primaryUri, { primaryUri = it }, "Spotify track URI or link")
-                LabelText("FOLLOW-UP SONG", 10, LinkSage, FontWeight.Bold)
-                SpotifyTrackSearchField("Search follow-up song", spotifyConnected, onSearchTracks) { track ->
-                    followName = track.name
-                    followArtist = track.artists.joinToString(", ")
-                    followUri = track.uri
-                }
-                EntryField(followName, { followName = it }, "Song title")
-                EntryField(followArtist, { followArtist = it }, "Artist name")
-                EntryField(followUri, { followUri = it }, "Spotify track URI or link")
-                LabelText("You can also enter track details manually using a Spotify track URI or link.", 11, LinkMuted)
-                error?.let { LabelText(it, 12, WarningInk) }
-                ActionChip(if (editingId == null) "Save link" else "Save changes") {
-                    val primaryId = spotifyTrackId(primaryUri)
-                    val followId = spotifyTrackId(followUri)
-                    if (primaryId == null || followId == null) {
-                        error = "Enter valid Spotify track URIs or track links for both songs."
-                    } else if (primaryName.isBlank() || primaryArtist.isBlank() ||
-                        followName.isBlank() || followArtist.isBlank()
-                    ) {
-                        error = "Add the title and artist for both songs."
-                    } else {
-                        val existing = links.firstOrNull { it.id == editingId }
-                        val now = nowMillis()
-                        var newId = editingId ?: "link-$now"
-                        var suffix = 1
-                        while (existing == null && links.any { it.id == newId }) {
-                            newId = "link-$now-$suffix"
-                            suffix++
-                        }
-                        val link = SongLink(
-                            id = newId,
-                            primaryTrack = SpotifyTrack(primaryId, "spotify:track:$primaryId", primaryName.trim(), primaryArtist.split(",").map { it.trim() }.filter { it.isNotEmpty() }),
-                            followUpTrack = SpotifyTrack(followId, "spotify:track:$followId", followName.trim(), followArtist.split(",").map { it.trim() }.filter { it.isNotEmpty() }),
-                            enabled = existing?.enabled ?: true,
-                            createdAtEpochMillis = existing?.createdAtEpochMillis ?: now,
-                            updatedAtEpochMillis = now
-                        )
-                        val validation = SongLinkValidator.validate(link)
-                        if (!validation.isValid) {
-                            error = if (primaryId == followId) "Choose two different songs." else "Please check the song details."
-                        } else {
-                            onSave(link)
-                            editorOpen = false
-                            clearEditor()
-                        }
+    BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 20.dp)) {
+        val split = maxWidth >= 720.dp
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (!editorOpen || split) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        PageHeading("Links", "Manage independent two-song links.")
+                    }
+                    if (!editorOpen) {
+                        ActionButton("New link", { openEditor(null) }, glyph = UiGlyph.PLUS)
                     }
                 }
             }
-        }
-
-        if (links.isEmpty() && !editorOpen) {
-            Column(
-                modifier = Modifier.fillMaxWidth().height(220.dp).background(LinkCard, RoundedCornerShape(22.dp)).padding(24.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                LabelText("♫", 34, LinkSage)
-                LabelText("No links yet", 18, LinkInk, FontWeight.SemiBold)
-                LabelText("Create your first two-song link to get started.", 13, LinkMuted)
-                Spacer(Modifier.height(8.dp))
-                ActionChip("Create your first link") {
-                    clearEditor()
-                    editorOpen = true
-                }
+            if (editorOpen && !split) {
+                ActionButton("Back to links", { closeEditor() }, glyph = UiGlyph.BACK, secondary = true)
             }
-        } else {
-            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                links.forEachIndexed { index, link ->
-                    Column(
-                        modifier = Modifier.fillMaxWidth().background(LinkCard, RoundedCornerShape(18.dp)).padding(15.dp),
-                        verticalArrangement = Arrangement.spacedBy(7.dp)
+            if (split && editorOpen) {
+                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                    LinkList(
+                        links, onEdit = { openEditor(it) }, onToggle, onMove,
+                        pendingDelete, onRequestDelete = { pendingDelete = it },
+                        onDelete = { pendingDelete = null; onDelete(it) },
+                        modifier = Modifier.weight(1f).fillMaxHeight()
+                    )
+                    key(editing?.id ?: "new") {
+                        LinkEditor(
+                            editing, links, spotifyConnected, onSearchTracks, nowMillis,
+                            onSave = { onSave(it); closeEditor() },
+                            onCancel = { closeEditor() },
+                            modifier = Modifier.weight(1f).fillMaxHeight()
+                        )
+                    }
+                }
+            } else if (editorOpen) {
+                key(editing?.id ?: "new") {
+                    LinkEditor(
+                        editing, links, spotifyConnected, onSearchTracks, nowMillis,
+                        onSave = { onSave(it); closeEditor() },
+                        onCancel = { closeEditor() },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            } else {
+                LinkList(
+                    links, onEdit = { openEditor(it) }, onToggle, onMove,
+                    pendingDelete, onRequestDelete = { pendingDelete = it },
+                    onDelete = { pendingDelete = null; onDelete(it) },
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LinkList(
+    links: List<SongLink>,
+    onEdit: (SongLink) -> Unit,
+    onToggle: (SongLink) -> Unit,
+    onMove: (String, Int) -> Unit,
+    pendingDelete: String?,
+    onRequestDelete: (String?) -> Unit,
+    onDelete: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (links.isEmpty()) {
+        Column(modifier, verticalArrangement = Arrangement.Top) {
+            SurfaceCard(Modifier.fillMaxWidth()) {
+                Box(Modifier.size(52.dp).background(HeroSurface, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+                    SongIcon(UiGlyph.LINKS, HeroInk, Modifier.size(28.dp))
+                }
+                Text("No links yet", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                Text("Create a link to pair a primary song with the song you want queued next.",
+                    color = MutedInk, fontSize = 15.sp, lineHeight = 21.sp)
+            }
+        }
+        return
+    }
+    LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        itemsIndexed(links, key = { _, link -> link.id }) { index, link ->
+            SurfaceCard(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("LINK " + (index + 1), color = Sage, fontSize = 11.sp,
+                        letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Row(
+                        modifier = Modifier.toggleable(
+                            value = link.enabled, role = Role.Switch, onValueChange = { onToggle(link) }
+                        ).padding(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                LabelText(link.primaryTrack.name, 15, LinkInk, FontWeight.SemiBold)
-                                LabelText(link.primaryTrack.artists.joinToString(", "), 12, LinkMuted)
-                            }
-                            LabelText("→", 18, LinkSage, FontWeight.SemiBold)
-                            Column(modifier = Modifier.weight(1f)) {
-                                LabelText(link.followUpTrack.name, 15, LinkInk, FontWeight.SemiBold)
-                                LabelText(link.followUpTrack.artists.joinToString(", "), 12, LinkMuted)
-                            }
+                        Text(if (link.enabled) "Enabled" else "Disabled", color = MutedInk, fontSize = 13.sp)
+                        Box(
+                            Modifier.width(38.dp).height(22.dp)
+                                .background(if (link.enabled) PrimaryFill else Outline, CircleShape)
+                                .padding(3.dp),
+                            contentAlignment = if (link.enabled) Alignment.CenterEnd else Alignment.CenterStart
+                        ) {
+                            Box(Modifier.size(16.dp).background(if (link.enabled) OnPrimary else Card, CircleShape))
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ActionChip(if (link.enabled) "Enabled" else "Disabled") { onToggle(link) }
-                            ActionChip("Edit") { edit(link) }
-                            if (pendingDeleteId != link.id) {
-                                ActionChip("Delete") { pendingDeleteId = link.id }
-                            }
-                        }
-                        if (pendingDeleteId == link.id) {
-                            LabelText("Delete this link?", 13, LinkMuted)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                ActionChip("Confirm delete") {
-                                    pendingDeleteId = null
-                                    onDelete(link.id)
-                                }
-                                ActionChip("Cancel") { pendingDeleteId = null }
-                            }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (index > 0) ActionChip("Move up") { onMove(link.id, -1) }
-                            if (index < links.lastIndex) ActionChip("Move down") { onMove(link.id, 1) }
-                        }
+                    }
+                }
+                TrackLine("Primary", link.primaryTrack)
+                Text("↓", color = Sage, fontSize = 17.sp, modifier = Modifier.padding(start = 12.dp))
+                TrackLine("Follow-up", link.followUpTrack)
+                Spacer(Modifier.height(2.dp))
+                if (pendingDelete == link.id) {
+                    Text("Delete this link?", color = WarningInk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ActionButton("Confirm delete", { onDelete(link.id) }, secondary = true)
+                        ActionButton("Cancel", { onRequestDelete(null) }, secondary = true)
+                    }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ActionButton("Edit", { onEdit(link) }, secondary = true)
+                        ActionButton("Delete", { onRequestDelete(link.id) }, secondary = true)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (index > 0) ActionButton("Move up", { onMove(link.id, -1) }, secondary = true)
+                        if (index < links.lastIndex) ActionButton("Move down", { onMove(link.id, 1) }, secondary = true)
                     }
                 }
             }
@@ -238,106 +197,190 @@ internal fun LinksManagerScreen(
     }
 }
 
+@Composable
+private fun TrackLine(label: String, track: SpotifyTrack) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(42.dp).background(Subtle, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+            SongIcon(UiGlyph.DISC, Sage)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(label, color = Sage, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            Text(track.name, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(track.artists.joinToString(", "), color = MutedInk, fontSize = 13.sp)
+        }
+    }
+}
+
+private data class TrackDraft(
+    val name: String = "",
+    val artist: String = "",
+    val uri: String = "",
+    val artwork: String? = null
+) {
+    companion object {
+        fun from(track: SpotifyTrack?) = if (track == null) TrackDraft() else
+            TrackDraft(track.name, track.artists.joinToString(", "), track.uri, track.albumArtUrl)
+    }
+
+    fun toTrack(): SpotifyTrack? {
+        val id = spotifyTrackId(uri) ?: return null
+        val artists = artist.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+        if (name.isBlank() || artists.isEmpty()) return null
+        return SpotifyTrack(id, "spotify:track:" + id, name.trim(), artists, artwork)
+    }
+}
 
 @Composable
-private fun SpotifyTrackSearchField(
-    placeholder: String,
+private fun LinkEditor(
+    existing: SongLink?,
+    links: List<SongLink>,
     connected: Boolean,
     onSearchTracks: suspend (String) -> List<SpotifyTrack>,
-    onSelect: (SpotifyTrack) -> Unit
+    nowMillis: () -> Long,
+    onSave: (SongLink) -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var primary by remember { mutableStateOf(TrackDraft.from(existing?.primaryTrack)) }
+    var follow by remember { mutableStateOf(TrackDraft.from(existing?.followUpTrack)) }
+    var error by remember { mutableStateOf<String?>(null) }
+    Column(
+        modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        SurfaceCard(Modifier.fillMaxWidth()) {
+            Text(if (existing == null) "New link" else "Edit link", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text("Choose the two tracks for this link.", color = MutedInk, fontSize = 14.sp)
+            TrackPicker("Primary song", primary, connected, onSearchTracks) { primary = it; error = null }
+            TrackPicker("Follow-up song", follow, connected, onSearchTracks) { follow = it; error = null }
+            error?.let { Text(it, color = WarningInk, fontSize = 14.sp, lineHeight = 20.sp) }
+            ActionButton(if (existing == null) "Save link" else "Save changes", {
+                val first = primary.toTrack()
+                val second = follow.toTrack()
+                if (first == null || second == null) {
+                    error = "Choose both songs or enter valid track details."
+                } else if (first.id == second.id) {
+                    error = "Choose two different songs."
+                } else {
+                    val now = nowMillis()
+                    var id = existing?.id ?: "link-" + now
+                    var suffix = 1
+                    while (existing == null && links.any { it.id == id }) {
+                        id = "link-" + now + "-" + suffix
+                        suffix++
+                    }
+                    val link = SongLink(id, first, second, existing?.enabled ?: true,
+                        existing?.createdAtEpochMillis ?: now, now)
+                    if (SongLinkValidator.validate(link).isValid) onSave(link)
+                    else error = "Check the track details before saving."
+                }
+            }, Modifier.fillMaxWidth(), glyph = UiGlyph.CHECK)
+            ActionButton("Cancel", onCancel, Modifier.fillMaxWidth(), secondary = true)
+        }
+    }
+}
+
+@Composable
+private fun TrackPicker(
+    label: String,
+    draft: TrackDraft,
+    connected: Boolean,
+    onSearchTracks: suspend (String) -> List<SpotifyTrack>,
+    onChange: (TrackDraft) -> Unit
 ) {
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<SpotifyTrack>>(emptyList()) }
     var searching by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
+    var manual by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            EntryField(query, { query = it }, placeholder, modifier = Modifier.weight(1f))
-            ActionChip(if (searching) "Searching…" else "Search") {
-                if (connected && !searching && query.isNotBlank()) {
+    Column(
+        modifier = Modifier.fillMaxWidth().background(Canvas, RoundedCornerShape(18.dp)).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp)
+    ) {
+        Text(label, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        if (draft.uri.isNotBlank()) {
+            Box(Modifier.fillMaxWidth().background(Subtle, RoundedCornerShape(12.dp)).padding(12.dp)) {
+                Text((draft.name.ifBlank { "Track selected" }) + if (draft.artist.isBlank()) "" else " · " + draft.artist,
+                    color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        if (connected) {
+            EntryField(query, { query = it; results = emptyList(); message = null }, "Search song or artist")
+            ActionButton(if (searching) "Searching…" else "Search Spotify", {
+                val term = query.trim()
+                if (term.isEmpty()) {
+                    message = "Enter a song or artist name."
+                } else if (!searching) {
                     searching = true
                     results = emptyList()
                     message = null
                     scope.launch {
-                        runCatching { onSearchTracks(query) }
-                            .onSuccess {
-                                results = it.take(8)
-                                if (results.isEmpty()) message = "No matching tracks found."
+                        try {
+                            val found = onSearchTracks(term).take(8)
+                            if (query.trim() == term) {
+                                results = found
+                                if (found.isEmpty()) message = "No matching tracks found."
                             }
-                            .onFailure { message = it.message ?: "Spotify search failed." }
-                        searching = false
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (error: Exception) {
+                            message = error.message ?: "Spotify search failed."
+                        } finally {
+                            searching = false
+                        }
                     }
-                } else if (!connected) {
-                    message = "Connect Spotify in Settings to search."
-                } else if (query.isBlank()) {
-                    message = "Enter a song or artist name."
                 }
-            }
+            }, glyph = UiGlyph.SEARCH, secondary = true, enabled = !searching)
+        } else {
+            Text("Connect Spotify in Settings to search the catalog.", color = MutedInk, fontSize = 13.sp)
         }
-        message?.let { LabelText(it, 11, LinkMuted) }
+        message?.let { Text(it, color = MutedInk, fontSize = 13.sp) }
         results.forEach { track ->
             Row(
-                modifier = Modifier.fillMaxWidth()
-                    .background(Canvas, RoundedCornerShape(9.dp))
-                    .clickable {
-                        onSelect(track)
+                Modifier.fillMaxWidth().background(Card, RoundedCornerShape(12.dp))
+                    .border(1.dp, Outline, RoundedCornerShape(12.dp))
+                    .clickable(role = Role.Button) {
+                        onChange(TrackDraft.from(track))
                         results = emptyList()
-                        message = "Selected: ${track.name}"
-                    }
-                    .padding(horizontal = 10.dp, vertical = 9.dp),
+                        query = ""
+                        message = null
+                        manual = false
+                    }.padding(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    LabelText(track.name, 12, LinkInk, FontWeight.SemiBold)
-                    LabelText(track.artists.joinToString(", "), 11, LinkMuted)
+                SongIcon(UiGlyph.MUSIC, Sage)
+                Column(Modifier.weight(1f)) {
+                    Text(track.name, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text(track.artists.joinToString(", "), color = MutedInk, fontSize = 12.sp)
                 }
-                LabelText("Select", 11, LinkSage, FontWeight.SemiBold)
+                Text("Select", color = Sage, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
-    }
-}
-
-@Composable
-private fun EntryField(value: String, onValueChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
-    BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
-        singleLine = true,
-        textStyle = androidx.compose.ui.text.TextStyle(color = LinkInk, fontSize = 13.sp),
-        modifier = modifier.fillMaxWidth().background(Canvas, RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 12.dp),
-        decorationBox = { inner ->
-            if (value.isEmpty()) LabelText(placeholder, 13, LinkMuted)
-            inner()
+        ActionButton(if (manual) "Hide manual entry" else "Enter details manually",
+            { manual = !manual }, secondary = true)
+        if (manual) {
+            EntryField(draft.name, { onChange(draft.copy(name = it)) }, "Song title")
+            EntryField(draft.artist, { onChange(draft.copy(artist = it)) }, "Artist name")
+            EntryField(draft.uri, { onChange(draft.copy(uri = it, artwork = null)) }, "Spotify track link or URI")
         }
-    )
-}
-
-@Composable
-private fun ActionChip(label: String, onClick: () -> Unit) {
-    androidx.compose.foundation.layout.Box(
-        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-            .background(Canvas, RoundedCornerShape(12.dp))
-            .semantics { role = Role.Button }
-            .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 9.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        LabelText(label, 12, LinkSage, FontWeight.SemiBold)
     }
 }
 
 @Composable
-private fun LabelText(
-    value: String,
-    size: Int,
-    color: Color,
-    weight: FontWeight = FontWeight.Normal
-) {
-    androidx.compose.foundation.text.BasicText(
-        text = value,
-        style = androidx.compose.ui.text.TextStyle(color = color, fontSize = size.sp, fontWeight = weight)
-    )
+private fun EntryField(value: String, onChange: (String) -> Unit, label: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(label, color = MutedInk, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+        BasicTextField(
+            value = value, onValueChange = onChange, singleLine = true,
+            textStyle = TextStyle(color = Ink, fontSize = 15.sp),
+            cursorBrush = SolidColor(Sage),
+            modifier = Modifier.fillMaxWidth().background(Card, RoundedCornerShape(11.dp))
+                .border(1.dp, Outline, RoundedCornerShape(11.dp)).padding(horizontal = 12.dp, vertical = 13.dp),
+            decorationBox = { inner -> Box { inner() } }
+        )
+    }
 }
 
 private fun spotifyTrackId(input: String): String? {
