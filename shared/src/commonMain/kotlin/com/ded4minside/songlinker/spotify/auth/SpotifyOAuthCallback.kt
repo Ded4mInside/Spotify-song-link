@@ -36,7 +36,7 @@ object SpotifyOAuthCallback {
     }
 
     private fun parseCallback(uri: String): Map<String, String> {
-        require(uri.startsWith(SpotifyOAuth.REDIRECT_URI))
+        require(uri.substringBefore('?') == SpotifyOAuth.REDIRECT_URI)
         val query = uri.substringAfter('?', "")
         return query.split('&').filter { it.isNotEmpty() }.associate { part ->
             val key = decode(part.substringBefore('='))
