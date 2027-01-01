@@ -16,8 +16,8 @@ The Home screen starts or stops monitoring only after an explicit user action. T
 ## Duplicate protection and limits
 
 - Follow-up candidates are deterministic and deduplicated by track ID.
-- After a successful queue request, the app applies a 30-second local cooldown for that playback occurrence. This covers short delays before Spotify's queue endpoint reflects the change.
-- The next poll checks Spotify's actual queue again. If a user clears a follow-up manually, the app can add it again after the cooldown.
+- The app records a 30-second local cooldown before attempting a queue write. This prevents immediate retries if the network times out after Spotify may already have accepted the command. It is an in-memory safeguard and resets when the app process restarts.
+- The next poll checks Spotify's actual queue again. If a user clears a follow-up manually, the app can add it again after the cooldown, provided the follow-up is no longer in the first three queue positions.
 - Spotify does not provide an exactly-once queue insertion guarantee. If a request times out after Spotify accepted it, the app cannot know with certainty whether the item was added. The cooldown reduces accidental repeats but cannot eliminate every ambiguous network outcome.
 - HTTP 429 responses honour Spotify's `Retry-After` header before another API poll.
 - HTTP 403 responses are surfaced as playback access / Premium eligibility errors. Queue insertion requires Spotify Premium.
@@ -26,7 +26,7 @@ The Home screen starts or stops monitoring only after an explicit user action. T
 ## Platform monitoring
 
 - **Android:** Start monitoring launches a user-initiated foreground service with a low-importance, ongoing notification and a Stop action. The service owns its own polling coroutine, so it can continue when the activity is closed. It uses START_NOT_STICKY: after the OS kills the process, monitoring does not silently restart without another user action. Android 14+ declares the specialUse foreground-service type and a subtype describing this user-visible playback-monitoring function. Distribution through Google Play may require review of the declared special-use purpose.
-- **Windows:** Closing the app window hides it in the system tray rather than exiting. The tray menu can reopen the app or exit it. The monitoring worker runs independently of the Compose window and is stopped when the process exits. Monitoring can also be stopped from the Home screen.
+- **Windows:** Closing the app window hides it in the system tray rather than exiting when a tray is available. The tray menu can reopen the app, start/stop monitoring, or exit. If Windows does not support a tray, closing the window exits cleanly. The monitoring worker runs independently of the Compose window and is stopped when the process exits. Monitoring can also be stopped from the Home screen.
 - **Both platforms:** Monitoring is user-started; it is not enabled at boot. Battery management, OS process management, connectivity, Spotify device state, and Spotify API limits can still interrupt monitoring. This is not a guarantee of uninterrupted 24/7 operation.
 
 ## Manual acceptance test still required
