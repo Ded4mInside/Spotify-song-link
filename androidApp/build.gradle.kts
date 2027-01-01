@@ -22,6 +22,20 @@ android {
         versionName = "0.1.0"
     }
 
+    // Release signing is supplied by the release workflow or the local environment.
+    val releaseStore = providers.environmentVariable("SONG_LINKER_KEYSTORE").orNull
+    if (releaseStore != null) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(releaseStore)
+                storePassword = providers.environmentVariable("SONG_LINKER_STORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("SONG_LINKER_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("SONG_LINKER_KEY_PASSWORD").get()
+            }
+        }
+        buildTypes.getByName("release").signingConfig = signingConfigs.getByName("release")
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
