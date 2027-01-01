@@ -78,7 +78,7 @@ internal object SpotifyPlaybackJson {
             val character = source[index]
             if (quoted) {
                 if (escaped) escaped = false
-                else if (character == '\\\\') escaped = true
+                else if (character == '\\') escaped = true
                 else if (character == '"') quoted = false
             } else {
                 when (character) {
@@ -102,7 +102,7 @@ internal object SpotifyPlaybackJson {
         for (index in start + 1 until source.length) {
             val character = source[index]
             if (escaped) escaped = false
-            else if (character == '\\\\') escaped = true
+            else if (character == '\\') escaped = true
             else if (character == '"') return index
         }
         return null
@@ -113,20 +113,20 @@ internal object SpotifyPlaybackJson {
         var index = 1
         while (index < raw.length - 1) {
             val character = raw[index++]
-            if (character != '\\\\') {
+            if (character != '\\') {
                 result.append(character)
                 continue
             }
             if (index >= raw.length - 1) return result.toString()
-            when (val escaped = raw[index++]) {
+            when (raw[index++]) {
                 '"' -> result.append('"')
-                '\\\\' -> result.append('\\\\')
+                '\\' -> result.append('\\')
                 '/' -> result.append('/')
-                'b' -> result.append('\\b')
-                'f' -> result.append('\\u000c')
-                'n' -> result.append('\\n')
-                'r' -> result.append('\\r')
-                't' -> result.append('\\t')
+                'b' -> result.append('\b')
+                'f' -> result.append('\u000c')
+                'n' -> result.append('\n')
+                'r' -> result.append('\r')
+                't' -> result.append('\t')
                 'u' -> {
                     if (index + 4 > raw.length - 1) return result.toString()
                     val codeUnit = raw.substring(index, index + 4).toIntOrNull(16) ?: return result.toString()
