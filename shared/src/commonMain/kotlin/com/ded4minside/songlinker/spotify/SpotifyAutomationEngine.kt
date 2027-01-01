@@ -34,13 +34,14 @@ class SpotifyAutomationEngine(
     private val recentlyQueued = mutableMapOf<String, Long>()
     private var retryNotBeforeMillis = 0L
     private var transientFailureCount = 0
+    private var retryMessage = "Spotify is temporarily unavailable"
     private var attemptsLoaded = false
 
     suspend fun pollOnce(): AutomationPollReport {
         val startedAt = nowMillis()
         if (startedAt < retryNotBeforeMillis) {
             val seconds = ((retryNotBeforeMillis - startedAt) + 999L) / 1000L
-            return AutomationPollReport(statusMessage = "Spotify is temporarily unavailable · retrying in $seconds seconds.")
+            return AutomationPollReport(statusMessage = "$retryMessage · retrying in $seconds seconds.")
         }
 
         if (!attemptsLoaded) {
@@ -244,11 +245,13 @@ class SpotifyAutomationEngine(
             else -> 60L
         }
         transientFailureCount = (transientFailureCount + 1).coerceAtMost(5)
+        retryMessage = "Spotify is temporarily unavailable"
         retryNotBeforeMillis = nowMillis() + seconds * 1_000L
     }
 
     private fun resetTransientBackoff() {
         transientFailureCount = 0
+        retryMessage = "Spotify is temporarily unavailable"
         retryNotBeforeMillis = 0L
     }
 
@@ -264,6 +267,7 @@ class SpotifyAutomationEngine(
 
     private fun applyRateLimit(error: SpotifyApiException) {
         if (error.statusCode == 429) {
+            retryMessage = "Spotify rate limit reached"
             retryNotBeforeMillis = nowMillis() + (error.retryAfterSeconds ?: 5L).coerceAtLeast(1L) * 1_000L
         }
     }
