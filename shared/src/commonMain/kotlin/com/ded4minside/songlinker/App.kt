@@ -96,13 +96,13 @@ private val DarkPalette = AppPalette(
 )
 
 private val LocalPalette = staticCompositionLocalOf { LightPalette }
-private val Sage: Color @Composable get() = LocalPalette.current.sage
-private val Ink: Color @Composable get() = LocalPalette.current.ink
-private val MutedInk: Color @Composable get() = LocalPalette.current.mutedInk
-private val Canvas: Color @Composable get() = LocalPalette.current.canvas
-private val Card: Color @Composable get() = LocalPalette.current.card
+internal val Sage: Color @Composable get() = LocalPalette.current.sage
+internal val Ink: Color @Composable get() = LocalPalette.current.ink
+internal val MutedInk: Color @Composable get() = LocalPalette.current.mutedInk
+internal val Canvas: Color @Composable get() = LocalPalette.current.canvas
+internal val Card: Color @Composable get() = LocalPalette.current.card
 private val WarningBackground: Color @Composable get() = LocalPalette.current.warningBackground
-private val WarningInk: Color @Composable get() = LocalPalette.current.warningInk
+internal val WarningInk: Color @Composable get() = LocalPalette.current.warningInk
 
 @Composable
 fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsStorage, authLauncher: SpotifyAuthorizationLauncher, callbackUri: String? = null, nowMillis: () -> Long, monitoringController: MonitoringController? = null, backupController: BackupController? = null, startupController: StartupController? = null) {
