@@ -11,7 +11,7 @@ The shared automation engine uses the Spotify Web API through platform-specific 
 5. Add missing follow-ups with `POST /v1/me/player/queue?uri=...`.
 6. Re-read playback and queue on the next polling cycle.
 
-The Home screen starts or stops monitoring only after an explicit user action. The interval is configurable in Settings (5, 10, 15, or 30 seconds) and stored locally. The Android service and Windows tray worker read the saved interval on each cycle. Disconnecting Spotify stops monitoring.
+The Home screen starts or stops monitoring after an explicit user action. Android can also start monitoring after reboot if the user has opted in under Settings and a Spotify connection is stored. Stopping the current session does not change that preference. The interval is configurable in Settings (5, 10, 15, or 30 seconds) and stored locally. The Android service and Windows tray worker read the saved interval on each cycle. Disconnecting Spotify stops monitoring.
 
 ## Duplicate protection and limits
 
@@ -25,9 +25,9 @@ The Home screen starts or stops monitoring only after an explicit user action. T
 
 ## Platform monitoring
 
-- **Android:** Start monitoring launches a user-initiated foreground service with a low-importance, ongoing notification and a Stop action. The service owns its own polling coroutine, so it can continue when the activity is closed. It uses START_NOT_STICKY: after the OS kills the process, monitoring does not silently restart without another user action. Android 14+ declares the specialUse foreground-service type and a subtype describing this user-visible playback-monitoring function. Distribution through Google Play may require review of the declared special-use purpose.
+- **Android:** Start monitoring launches a user-initiated foreground service with a low-importance, ongoing notification and a Stop action. The service owns its own polling coroutine, so it can continue when the activity is closed. It reloads local links on each poll to see edits. It uses START_NOT_STICKY after process termination. An optional boot receiver starts it after a reboot when the user has opted in and the OS permits the start. Android 14+ declares the specialUse foreground-service type and a subtype describing this user-visible playback-monitoring function. Distribution through Google Play may require review of the declared special-use purpose.
 - **Windows:** Closing the app window hides it in the system tray rather than exiting when a tray is available. The tray menu can reopen the app, start/stop monitoring, or exit. If Windows does not support a tray, closing the window exits cleanly. The monitoring worker runs independently of the Compose window and is stopped when the process exits. Monitoring can also be stopped from the Home screen.
-- **Both platforms:** Monitoring is user-started; it is not enabled at boot. Battery management, OS process management, connectivity, Spotify device state, and Spotify API limits can still interrupt monitoring. This is not a guarantee of uninterrupted 24/7 operation.
+- **Both platforms:** Monitoring is user-started by default. Android offers an explicit boot-start preference. Battery management, OS process management, connectivity, Spotify device state, and Spotify API limits can still interrupt monitoring. This is not a guarantee of uninterrupted 24/7 operation.
 
 ## Manual acceptance test still required
 
@@ -43,3 +43,7 @@ Use a Spotify Premium test account and a Developer app whose redirect URI and AP
 8. Stop monitoring and confirm subsequent playback changes do not cause Song Linker queue writes.
 
 Never run queue-write tests against a user's personal Spotify account without their explicit consent.
+
+## Diagnostics
+
+The engine keeps a bounded in-memory history of event categories and timestamps for the monitoring session. Events contain no tokens, account identifiers, track IDs, or request bodies. The Home screen displays the latest user-facing status on both platforms.
