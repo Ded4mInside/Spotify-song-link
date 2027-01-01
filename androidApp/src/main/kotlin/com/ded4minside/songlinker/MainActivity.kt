@@ -88,7 +88,6 @@ class MainActivity : ComponentActivity(), BackupController {
         setIntent(intent)
         callbackUri = intent.data?.toString()
     }
-}
 
     override fun exportBackup(contents: String, onComplete: (Result<Unit>) -> Unit) {
         if (exportCallback != null) {
@@ -108,3 +107,4 @@ class MainActivity : ComponentActivity(), BackupController {
         importCallback = onComplete
         openBackupLauncher.launch(arrayOf("application/octet-stream", "text/plain", "application/json"))
     }
+}
