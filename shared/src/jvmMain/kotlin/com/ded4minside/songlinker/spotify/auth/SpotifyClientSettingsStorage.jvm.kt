@@ -15,4 +15,18 @@ class DesktopSpotifyClientSettingsStorage : SpotifyClientSettingsStorage {
             temporary.renameTo(file)
         }) { "Could not save Spotify Client ID." }
     }
+    override suspend fun savePendingAuthorization(state: String, verifier: String) {
+        val directory = file.parentFile
+        check(directory.exists() || directory.mkdirs())
+        File(directory, "spotify-pending-auth.txt").writeText(state + "\\n" + verifier, Charsets.UTF_8)
+    }
+    override suspend fun readPendingAuthorization(): PendingSpotifyAuthorization? {
+        val pending = File(file.parentFile, "spotify-pending-auth.txt")
+        if (!pending.isFile) return null
+        val fields = pending.readText(Charsets.UTF_8).split("\\n", limit = 2)
+        return if (fields.size == 2) PendingSpotifyAuthorization(fields[0], fields[1]) else null
+    }
+    override suspend fun clearPendingAuthorization() {
+        File(file.parentFile, "spotify-pending-auth.txt").delete()
+    }
 }
