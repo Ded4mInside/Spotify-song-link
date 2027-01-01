@@ -43,6 +43,7 @@ internal fun LinksManagerScreen(
     onSave: (SongLink) -> Unit,
     onDelete: (String) -> Unit,
     onToggle: (SongLink) -> Unit,
+    onMove: (String, Int) -> Unit,
     nowMillis: () -> Long,
     spotifyConnected: Boolean,
     onSearchTracks: suspend (String) -> List<SpotifyTrack>
@@ -189,7 +190,7 @@ internal fun LinksManagerScreen(
             }
         } else {
             Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                links.forEach { link ->
+                links.forEachIndexed { index, link ->
                     Column(
                         modifier = Modifier.fillMaxWidth().background(LinkCard, RoundedCornerShape(18.dp)).padding(15.dp),
                         verticalArrangement = Arrangement.spacedBy(7.dp)
@@ -217,6 +218,10 @@ internal fun LinksManagerScreen(
                             } else {
                                 ActionChip("Delete") { pendingDeleteId = link.id }
                             }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (index > 0) ActionChip("Move up") { onMove(link.id, -1) }
+                            if (index < links.lastIndex) ActionChip("Move down") { onMove(link.id, 1) }
                         }
                     }
                 }
