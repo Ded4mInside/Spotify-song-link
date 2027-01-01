@@ -17,4 +17,8 @@ class AndroidSpotifyClientSettingsStorage(private val context: Context) : Spotif
     override suspend fun saveTokens(tokens: SpotifyTokens) = AndroidSpotifyTokenVault.save(context, tokens)
     override suspend fun readTokens(): SpotifyTokens? = AndroidSpotifyTokenVault.read(context)
     override suspend fun clearTokens() = AndroidSpotifyTokenVault.clear(context)
+    override suspend fun readTheme(): String? = preferences.getString("theme", null)
+    override suspend fun writeTheme(theme: String) {
+        check(preferences.edit().putString("theme", theme).commit()) { "Could not save appearance preference." }
+    }
 }
