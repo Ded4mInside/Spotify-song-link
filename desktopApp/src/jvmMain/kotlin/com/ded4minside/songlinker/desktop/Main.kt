@@ -1,5 +1,6 @@
 package com.ded4minside.songlinker.desktop
 
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,6 +14,12 @@ import com.ded4minside.songlinker.data.SongLinkTextStorage
 import com.ded4minside.songlinker.spotify.auth.DesktopSpotifyClientSettingsStorage
 import com.ded4minside.songlinker.spotify.auth.DesktopSpotifyAuthorizationLauncher
 import com.ded4minside.songlinker.spotify.auth.SpotifyOAuth
+import java.awt.Color
+import java.awt.MenuItem
+import java.awt.PopupMenu
+import java.awt.SystemTray
+import java.awt.TrayIcon
+import java.awt.image.BufferedImage
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -47,14 +54,71 @@ fun main(args: Array<String>) = application {
     var callbackUri by remember {
         mutableStateOf(args.firstOrNull { it.substringBefore('?') == SpotifyOAuth.REDIRECT_URI })
     }
+    var windowVisible by remember { mutableStateOf(true) }
+    val repository = remember { EncodedSongLinkRepository(DesktopSongLinkStorage()) }
+    val spotifySettings = remember { DesktopSpotifyClientSettingsStorage() }
+    val monitoringController = remember { DesktopMonitoringController(repository, spotifySettings) }
+
     LaunchedEffect(Unit) {
         runCatching { WindowsUriProtocol.registerIfPackaged() }
     }
-    val repository = EncodedSongLinkRepository(DesktopSongLinkStorage())
-    Window(
-        onCloseRequest = ::exitApplication,
-        title = "Song Linker"
-    ) {
-        App(repository = repository, spotifySettings = DesktopSpotifyClientSettingsStorage(), authLauncher = DesktopSpotifyAuthorizationLauncher(), callbackUri = callbackUri, nowMillis = { System.currentTimeMillis() })
+
+    DisposableEffect(Unit) {
+        var trayIcon: TrayIcon? = null
+        if (SystemTray.isSupported()) {
+            val menu = PopupMenu()
+            val showItem = MenuItem("Open Song Linker")
+            showItem.addActionListener { windowVisible = true }
+            val exitItem = MenuItem("Exit")
+            exitItem.addActionListener {
+                monitoringController.shutdown()
+                exitApplication()
+            }
+            menu.add(showItem)
+            menu.addSeparator()
+            menu.add(exitItem)
+            trayIcon = TrayIcon(createTrayImage(), "Song Linker", menu).apply {
+                isImageAutoSize = true
+                addActionListener { windowVisible = true }
+            }
+            runCatching { SystemTray.getSystemTray().add(trayIcon) }
+                .onFailure { trayIcon = null }
+        }
+        onDispose {
+            monitoringController.shutdown()
+            trayIcon?.let { runCatching { SystemTray.getSystemTray().remove(it) } }
+        }
     }
+
+    if (windowVisible) {
+        Window(
+            onCloseRequest = { windowVisible = false },
+            title = "Song Linker"
+        ) {
+            App(
+                repository = repository,
+                spotifySettings = spotifySettings,
+                authLauncher = DesktopSpotifyAuthorizationLauncher(),
+                callbackUri = callbackUri,
+                nowMillis = { System.currentTimeMillis() },
+                monitoringController = monitoringController
+            )
+        }
+    }
+}
+
+private fun createTrayImage(): BufferedImage {
+    val image = BufferedImage(32, 32, BufferedImage.TYPE_INT_ARGB)
+    val graphics = image.createGraphics()
+    graphics.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON)
+    graphics.color = Color(0x71, 0x88, 0x79)
+    graphics.fillRoundRect(1, 1, 30, 30, 10, 10)
+    graphics.color = Color.WHITE
+    graphics.fillOval(8, 19, 8, 7)
+    graphics.drawLine(15, 8, 15, 22)
+    graphics.drawLine(15, 8, 23, 6)
+    graphics.drawLine(23, 6, 23, 18)
+    graphics.fillOval(18, 16, 8, 7)
+    graphics.dispose()
+    return image
 }
