@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application
         android:allowBackup="false"
+        android:icon="@drawable/ic_song_linker"
+        android:roundIcon="@drawable/ic_song_linker"
         android:label="Song Linker"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
