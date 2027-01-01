@@ -35,7 +35,7 @@ object SpotifyTokenClient {
                 "grant_type" to "refresh_token",
                 "client_id" to clientId,
                 "refresh_token" to refreshToken
-            ), nowEpochMillis).copy(refreshToken = refreshToken)
+            ), nowEpochMillis)
         }
     }
 }
