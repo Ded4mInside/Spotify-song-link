@@ -15,7 +15,7 @@ internal actual suspend fun requestSpotifyPlaybackSnapshot(accessToken: String):
     val timestamp = SpotifyPlaybackJson.long(current, "timestamp")
     val queueResponse = request("GET", "https://api.spotify.com/v1/me/player/queue", accessToken)
     val queueJson = if (queueResponse.status == 204) "" else queueResponse.body
-    val queueItems = jsonArray(queueJson, "queue").mapNotNull { SpotifyPlaybackJson.string(it, "id") }
+    val queueItems = SpotifyPlaybackJson.array(queueJson, "queue").mapNotNull { SpotifyPlaybackJson.string(it, "id") }
     return SpotifyPlaybackSnapshot(
         PlaybackQueueSnapshot(currentId, queueItems),
         playing,
