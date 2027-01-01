@@ -32,10 +32,10 @@ import com.ded4minside.songlinker.domain.SongLinkValidator
 import com.ded4minside.songlinker.domain.SpotifyTrack
 import kotlinx.coroutines.launch
 
-private val LinkInk = Color(0xFF26312D)
-private val LinkMuted = Color(0xFF758078)
-private val LinkSage = Color(0xFF718879)
-private val LinkCard = Color(0xFFFFFFFF)
+private val LinkInk: Color @Composable get() = Ink
+private val LinkMuted: Color @Composable get() = MutedInk
+private val LinkSage: Color @Composable get() = Sage
+private val LinkCard: Color @Composable get() = Card
 
 @Composable
 internal fun LinksManagerScreen(
@@ -57,6 +57,7 @@ internal fun LinksManagerScreen(
     var followName by remember { mutableStateOf("") }
     var followArtist by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
+    var pendingDeleteId by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(editorOpen, editingId) {
         if (editorOpen) scrollState.animateScrollTo(0)
@@ -131,7 +132,7 @@ internal fun LinksManagerScreen(
                 EntryField(followArtist, { followArtist = it }, "Artist name")
                 EntryField(followUri, { followUri = it }, "Spotify track URI or link")
                 LabelText("You can also enter track details manually using a Spotify track URI or link.", 11, LinkMuted)
-                error?.let { LabelText(it, 12, Color(0xFF9A443B)) }
+                error?.let { LabelText(it, 12, WarningInk) }
                 ActionChip(if (editingId == null) "Save link" else "Save changes") {
                     val primaryId = spotifyTrackId(primaryUri)
                     val followId = spotifyTrackId(followUri)
@@ -207,7 +208,15 @@ internal fun LinksManagerScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             ActionChip(if (link.enabled) "Enabled" else "Disabled") { onToggle(link) }
                             ActionChip("Edit") { edit(link) }
-                            ActionChip("Delete") { onDelete(link.id) }
+                            if (pendingDeleteId == link.id) {
+                                ActionChip("Confirm delete") {
+                                    pendingDeleteId = null
+                                    onDelete(link.id)
+                                }
+                                ActionChip("Cancel") { pendingDeleteId = null }
+                            } else {
+                                ActionChip("Delete") { pendingDeleteId = link.id }
+                            }
                         }
                     }
                 }
@@ -236,6 +245,7 @@ private fun SpotifyTrackSearchField(
             ActionChip(if (searching) "Searching…" else "Search") {
                 if (connected && !searching && query.isNotBlank()) {
                     searching = true
+                    results = emptyList()
                     message = null
                     scope.launch {
                         runCatching { onSearchTracks(query) }
@@ -257,7 +267,7 @@ private fun SpotifyTrackSearchField(
         results.forEach { track ->
             Row(
                 modifier = Modifier.fillMaxWidth()
-                    .background(Color(0xFFF4F5F1), RoundedCornerShape(9.dp))
+                    .background(Canvas, RoundedCornerShape(9.dp))
                     .clickable {
                         onSelect(track)
                         results = emptyList()
@@ -283,7 +293,7 @@ private fun EntryField(value: String, onValueChange: (String) -> Unit, placehold
         onValueChange = onValueChange,
         singleLine = true,
         textStyle = androidx.compose.ui.text.TextStyle(color = LinkInk, fontSize = 13.sp),
-        modifier = modifier.fillMaxWidth().background(Color(0xFFF4F5F1), RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 12.dp),
+        modifier = modifier.fillMaxWidth().background(Canvas, RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 12.dp),
         decorationBox = { inner ->
             if (value.isEmpty()) LabelText(placeholder, 13, LinkMuted)
             inner()
@@ -294,7 +304,7 @@ private fun EntryField(value: String, onValueChange: (String) -> Unit, placehold
 @Composable
 private fun ActionChip(label: String, onClick: () -> Unit) {
     androidx.compose.foundation.layout.Box(
-        modifier = Modifier.background(Color(0xFFE9EFEA), RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 9.dp),
+        modifier = Modifier.background(Canvas, RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center
     ) {
         LabelText(label, 12, LinkSage, FontWeight.SemiBold)
