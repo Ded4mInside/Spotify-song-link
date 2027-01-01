@@ -2,6 +2,8 @@ package com.ded4minside.songlinker
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +47,7 @@ internal fun LinksManagerScreen(
     spotifyConnected: Boolean,
     onSearchTracks: suspend (String) -> List<SpotifyTrack>
 ) {
+    val scrollState = rememberScrollState()
     var editorOpen by remember { mutableStateOf(false) }
     var editingId by remember { mutableStateOf<String?>(null) }
     var primaryUri by remember { mutableStateOf("") }
@@ -53,6 +57,10 @@ internal fun LinksManagerScreen(
     var followName by remember { mutableStateOf("") }
     var followArtist by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(editorOpen, editingId) {
+        if (editorOpen) scrollState.animateScrollTo(0)
+    }
 
     fun clearEditor() {
         editingId = null
@@ -78,7 +86,7 @@ internal fun LinksManagerScreen(
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(scrollState).padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -165,7 +173,7 @@ internal fun LinksManagerScreen(
 
         if (links.isEmpty() && !editorOpen) {
             Column(
-                modifier = Modifier.fillMaxWidth().weight(1f).background(LinkCard, RoundedCornerShape(22.dp)).padding(24.dp),
+                modifier = Modifier.fillMaxWidth().height(220.dp).background(LinkCard, RoundedCornerShape(22.dp)).padding(24.dp),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -179,7 +187,7 @@ internal fun LinksManagerScreen(
                 }
             }
         } else {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 links.forEach { link ->
                     Column(
                         modifier = Modifier.fillMaxWidth().background(LinkCard, RoundedCornerShape(18.dp)).padding(15.dp),
