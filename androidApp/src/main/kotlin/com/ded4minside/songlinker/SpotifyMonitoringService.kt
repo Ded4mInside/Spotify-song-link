@@ -43,6 +43,7 @@ class SpotifyMonitoringService : Service() {
         when (intent?.action) {
             ACTION_STOP -> {
                 stopMonitoring()
+                getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(KEY_RUNNING, false).apply()
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
                 return START_NOT_STICKY
@@ -53,6 +54,7 @@ class SpotifyMonitoringService : Service() {
                 } else {
                     startForeground(NOTIFICATION_ID, notification("Monitoring Spotify playback"))
                 }
+                getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(KEY_RUNNING, true).apply()
                 if (monitoringJob?.isActive != true) startMonitoring()
             }
         }
@@ -134,6 +136,7 @@ class SpotifyMonitoringService : Service() {
 
     override fun onDestroy() {
         stopMonitoring()
+        getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(KEY_RUNNING, false).apply()
         serviceScope.cancel()
         super.onDestroy()
     }
@@ -156,6 +159,8 @@ class SpotifyMonitoringService : Service() {
 
     companion object {
         const val ACTION_STOP = "com.ded4minside.songlinker.action.STOP_MONITORING"
+        internal const val PREFS_NAME = "song_linker_monitoring_state"
+        internal const val KEY_RUNNING = "running"
         private const val CHANNEL_ID = "song_linker_monitoring"
         private const val NOTIFICATION_ID = 4102
         private const val POLL_INTERVAL_MILLIS = 5_000L
@@ -163,6 +168,10 @@ class SpotifyMonitoringService : Service() {
 }
 
 class AndroidMonitoringController(private val context: Context) : MonitoringController {
+    override val isRunning: Boolean
+        get() = context.getSharedPreferences(SpotifyMonitoringService.PREFS_NAME, Context.MODE_PRIVATE)
+            .getBoolean(SpotifyMonitoringService.KEY_RUNNING, false)
+
     override fun start() {
         if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             (context as? Activity)?.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4103)
@@ -170,9 +179,13 @@ class AndroidMonitoringController(private val context: Context) : MonitoringCont
         val intent = Intent(context, SpotifyMonitoringService::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent)
         else context.startService(intent)
+        context.getSharedPreferences(SpotifyMonitoringService.PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().putBoolean(SpotifyMonitoringService.KEY_RUNNING, true).apply()
     }
 
     override fun stop() {
+        context.getSharedPreferences(SpotifyMonitoringService.PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().putBoolean(SpotifyMonitoringService.KEY_RUNNING, false).apply()
         context.startService(
             Intent(context, SpotifyMonitoringService::class.java).setAction(SpotifyMonitoringService.ACTION_STOP)
         )
