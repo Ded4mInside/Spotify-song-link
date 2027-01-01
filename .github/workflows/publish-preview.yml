@@ -1,0 +1,65 @@
+name: Publish Song Linker preview
+
+# A preview is published only when the explicit request file changes.
+on:
+  push:
+    branches: [development/foundation]
+    paths: [.github/preview-release-request.txt]
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Android build
+        uses: actions/download-artifact@v4
+        with:
+          name: song-linker-android-debug
+          path: android
+          run-id: "53179287468"
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download Windows build
+        uses: actions/download-artifact@v4
+        with:
+          name: song-linker-windows-msi
+          path: windows
+          run-id: "53179287468"
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish separate preview installers
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apks=(android/*.apk)
+          msis=(windows/*.msi)
+          if [ "${#apks[@]}" -ne 1 ] || [ "${#msis[@]}" -ne 1 ]; then
+            echo "Expected exactly one APK and one MSI."
+            exit 1
+          fi
+          tag=v0.1.0-preview.1
+          if gh release view "$tag" >/dev/null 2>&1 || gh api "repos/$GH_REPO/git/ref/tags/$tag" >/dev/null 2>&1; then
+            echo "Preview tag already exists. Review it before publishing."
+            exit 1
+          fi
+          cp "${apks[0]}" Song-Linker-Android-preview.apk
+          cp "${msis[0]}" Song-Linker-Windows-preview.msi
+          sha256sum Song-Linker-Android-preview.apk Song-Linker-Windows-preview.msi > SHA256SUMS.txt
+          cat > release-notes.md <<'NOTES'
+          ## Choose your platform
+
+          - **Android** — Download `Song-Linker-Android-preview.apk` for Android phones and tablets.
+          - **Windows** — Download `Song-Linker-Windows-preview.msi` for Windows PCs.
+
+          This is an early testing preview. The Android APK is a debug build and the Windows MSI is unsigned. Both builds and shared tests passed in CI at commit `0feb5b9`. Real Spotify account and installed-device testing remain pending.
+
+          Automatic queueing requires Spotify Premium and an eligible Spotify Developer app. See SHA256SUMS.txt to verify the installers. GitHub's automatically generated source archives are not installers.
+          NOTES
+          gh release create "$tag" Song-Linker-Android-preview.apk Song-Linker-Windows-preview.msi SHA256SUMS.txt \
+            --target 0feb5b94e9ae18abd6cea44ace41deb028a68991 --prerelease \
+            --title "Song Linker 0.1.0 Preview 1" --notes-file release-notes.md
