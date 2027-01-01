@@ -133,8 +133,19 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
     }
 
     LaunchedEffect(monitoringController) {
-        isMonitoring = monitoringController?.isRunning == true
-        if (isMonitoring) automationMessage = "Background monitoring is running."
+        if (monitoringController == null) return@LaunchedEffect
+        while (true) {
+            val running = monitoringController.isRunning
+            if (running != isMonitoring) {
+                isMonitoring = running
+                automationMessage = if (running) {
+                    "Background monitoring is running."
+                } else {
+                    "Monitoring is stopped."
+                }
+            }
+            delay(1_000L)
+        }
     }
 
     LaunchedEffect(spotifySettings) {
