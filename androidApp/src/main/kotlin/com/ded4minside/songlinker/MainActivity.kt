@@ -9,6 +9,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.ded4minside.songlinker.App
 import com.ded4minside.songlinker.BackupController
@@ -79,7 +80,8 @@ class MainActivity : ComponentActivity(), BackupController {
         callbackUri = intent?.data?.toString()
         val repository = EncodedSongLinkRepository(AndroidSongLinkStorage(this))
         setContent {
-            App(backupController = this@MainActivity, repository = repository, spotifySettings = AndroidSpotifyClientSettingsStorage(this@MainActivity), authLauncher = AndroidSpotifyAuthorizationLauncher(this@MainActivity), callbackUri = callbackUri, nowMillis = { System.currentTimeMillis() }, monitoringController = AndroidMonitoringController(this@MainActivity))
+            val monitoringController = remember { AndroidMonitoringController(this@MainActivity) }
+            App(backupController = this@MainActivity, repository = repository, spotifySettings = AndroidSpotifyClientSettingsStorage(this@MainActivity), authLauncher = AndroidSpotifyAuthorizationLauncher(this@MainActivity), callbackUri = callbackUri, nowMillis = { System.currentTimeMillis() }, monitoringController = monitoringController)
         }
     }
 
