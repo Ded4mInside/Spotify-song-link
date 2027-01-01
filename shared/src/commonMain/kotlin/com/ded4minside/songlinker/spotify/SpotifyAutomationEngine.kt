@@ -82,7 +82,7 @@ class SpotifyAutomationEngine(
         val candidates = planner.plan(snapshot.queue, links)
         val added = mutableListOf<String>()
         for (track in candidates) {
-            val key = "${snapshot.playbackTimestamp ?: currentId}: ${track.id}"
+            val key = "$currentId:${track.id}"
             val lastAddedAt = recentlyQueued[key]
             if (lastAddedAt != null && now - lastAddedAt < duplicateCooldownMillis) continue
             try {
