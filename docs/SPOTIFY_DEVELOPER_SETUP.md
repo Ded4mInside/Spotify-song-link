@@ -24,7 +24,7 @@ Use the Client ID only. Do not paste the Client Secret into Song Linker, a suppo
 
 Spotify requires an exact redirect URI to be registered in the Developer Dashboard. Song Linker must display the exact URI for the installed app build; add that exact value under the app's Redirect URIs and save the dashboard settings.
 
-The current Android callback URI is `songlinker://spotify/callback`. Add that exact value under your Spotify app's Redirect URIs and save the dashboard settings. The Android app has a registered deep-link intent filter for this callback. Windows callback registration and end-to-end callback handling are still in progress; this URI should not yet be treated as a completed sign-in flow.
+The callback URI for both Android and Windows is `songlinker://spotify/callback`. Add that exact value under your Spotify app's Redirect URIs and save the dashboard settings. Android uses an intent-filter deep link. The Windows desktop app registers the `songlinker://` protocol for the current Windows user when the packaged app first launches.
 
 ## Connect your Spotify account
 
