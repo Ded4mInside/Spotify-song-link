@@ -26,4 +26,24 @@ class AndroidSpotifyClientSettingsStorage(private val context: Context) : Spotif
         require(seconds in 5..30)
         check(preferences.edit().putInt("poll_interval_seconds", seconds).commit()) { "Could not save monitoring interval." }
     }
+    override suspend fun readQueueAttemptTimes(): Map<String, Long> =
+        preferences.getString("queue_attempt_times", null)
+            ?.lineSequence()
+            ?.mapNotNull { line ->
+                val split = line.lastIndexOf('=')
+                if (split <= 0) null else {
+                    val timestamp = line.substring(split + 1).toLongOrNull()
+                    if (timestamp == null || timestamp <= 0L) null
+                    else line.substring(0, split) to timestamp
+                }
+            }
+            ?.toMap()
+            .orEmpty()
+
+    override suspend fun writeQueueAttemptTimes(attempts: Map<String, Long>) {
+        val encoded = attempts.entries.joinToString("\n") { "${it.key}=${it.value}" }
+        check(preferences.edit().putString("queue_attempt_times", encoded).commit()) {
+            "Could not save duplicate queue protection state."
+        }
+    }
 }
