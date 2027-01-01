@@ -145,6 +145,26 @@ class SpotifyAutomationEngineTest {
     }
 
     @Test
+    fun backsOffTransientSpotifyServerFailures(): Unit = runBlocking {
+        var now = 100_000L
+        val gateway = FakeGateway().apply {
+            failNextSnapshot = SpotifyApiException(503, message = "Spotify unavailable")
+        }
+        val engine = SpotifyAutomationEngine(
+            FakeRepository(listOf(link)), FakeSettings(), { now }, playback = gateway
+        )
+
+        assertEquals("Spotify unavailable", engine.pollOnce().statusMessage)
+        assertEquals(1, gateway.snapshotCalls)
+        now += 4_000L
+        assertEquals(true, engine.pollOnce().statusMessage.contains("retrying in 1 seconds"))
+        assertEquals(1, gateway.snapshotCalls)
+        now += 1_000L
+        assertEquals(listOf("follow-up"), engine.pollOnce().queuedTrackIds)
+        assertEquals(2, gateway.snapshotCalls)
+    }
+
+    @Test
     fun doesNotQueueWhenPlaybackIsPaused() = runBlocking {
         val gateway = FakeGateway().apply {
             snapshot = SpotifyPlaybackSnapshot(
@@ -200,6 +220,7 @@ class SpotifyAutomationEngineTest {
         var snapshotCalls = 0
         var addAttempts = 0
         var failFirstSnapshotWith401 = false
+        var failNextSnapshot: Exception? = null
         var failNextAdd: Exception? = null
         override suspend fun getSnapshot(accessToken: String): SpotifyPlaybackSnapshot? {
             snapshotCalls++
@@ -207,6 +228,10 @@ class SpotifyAutomationEngineTest {
             if (failFirstSnapshotWith401) {
                 failFirstSnapshotWith401 = false
                 throw SpotifyApiException(401, message = "unauthorized")
+            }
+            failNextSnapshot?.let {
+                failNextSnapshot = null
+                throw it
             }
             return snapshot
         }
