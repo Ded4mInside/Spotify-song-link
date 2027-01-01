@@ -30,6 +30,36 @@ class SpotifyOAuthCallbackTest {
         assertEquals(null, storage.pending)
     }
 
+    @Test
+    fun rejectsCallbackForUnexpectedUriWithoutClearingPendingSession(): Unit = runBlocking {
+        val storage = FakeSpotifySettings().apply {
+            pending = PendingSpotifyAuthorization("state-1", "verifier")
+        }
+        val result = SpotifyOAuthCallback.handle(
+            "https://example.com/callback?state=state-1&code=abc",
+            storage,
+            10_000L
+        )
+        assertIs<SpotifyCallbackResult.Failed>(result)
+        assertEquals("state-1", storage.pending?.state)
+        assertEquals(null, storage.tokens)
+    }
+
+    @Test
+    fun handlesUserDenialWithoutExchangingTokens(): Unit = runBlocking {
+        val storage = FakeSpotifySettings().apply {
+            pending = PendingSpotifyAuthorization("state-1", "verifier")
+        }
+        val result = SpotifyOAuthCallback.handle(
+            "${SpotifyOAuth.REDIRECT_URI}?state=state-1&error=access_denied",
+            storage,
+            10_000L
+        )
+        assertIs<SpotifyCallbackResult.Failed>(result)
+        assertEquals(null, storage.pending)
+        assertEquals(null, storage.tokens)
+    }
+
     private class FakeSpotifySettings : SpotifyClientSettingsStorage {
         var clientId: String? = "test-client"
         var pending: PendingSpotifyAuthorization? = null
