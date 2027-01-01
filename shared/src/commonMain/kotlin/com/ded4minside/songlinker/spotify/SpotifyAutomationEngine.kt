@@ -4,6 +4,7 @@ import com.ded4minside.songlinker.domain.QueuePlanner
 import com.ded4minside.songlinker.domain.SongLinkRepository
 import com.ded4minside.songlinker.spotify.auth.SpotifyClientSettingsStorage
 import com.ded4minside.songlinker.spotify.auth.SpotifyTokenClient
+import kotlinx.coroutines.CancellationException
 
 data class AutomationPollReport(
     val currentTrackId: String? = null,
@@ -43,6 +44,8 @@ class SpotifyAutomationEngine(
                 SpotifyTokenClient.refresh(clientId, storedTokens.refreshToken, nowMillis())
                     .also { settings.saveTokens(it) }
             } else storedTokens
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             return AutomationPollReport(statusMessage = error.message ?: "Could not refresh Spotify session.")
         }
