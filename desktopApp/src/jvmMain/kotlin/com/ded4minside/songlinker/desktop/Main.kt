@@ -7,6 +7,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.rememberWindowState
+import androidx.compose.ui.unit.dp
+import java.awt.Dimension
+import java.awt.BasicStroke
 import androidx.compose.ui.window.application
 import com.ded4minside.songlinker.App
 import com.ded4minside.songlinker.data.EncodedSongLinkRepository
@@ -108,8 +112,10 @@ fun main(args: Array<String>) = application {
         }
     }
 
+    val windowState = rememberWindowState(width = 1100.dp, height = 760.dp)
     if (windowVisible) {
         Window(
+            state = windowState,
             onCloseRequest = {
                 if (trayAvailable) {
                     windowVisible = false
@@ -120,6 +126,7 @@ fun main(args: Array<String>) = application {
             },
             title = "Song Linker"
         ) {
+            LaunchedEffect(Unit) { window.minimumSize = Dimension(640, 480) }
             App(
                 repository = repository,
                 backupController = DesktopSongLinkBackupController(),
@@ -138,14 +145,13 @@ private fun createTrayImage(): BufferedImage {
     val image = BufferedImage(32, 32, BufferedImage.TYPE_INT_ARGB)
     val graphics = image.createGraphics()
     graphics.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON)
-    graphics.color = Color(0x71, 0x88, 0x79)
+    graphics.color = Color(0x34, 0x56, 0x40)
     graphics.fillRoundRect(1, 1, 30, 30, 10, 10)
     graphics.color = Color.WHITE
-    graphics.fillOval(8, 19, 8, 7)
-    graphics.drawLine(15, 8, 15, 22)
-    graphics.drawLine(15, 8, 23, 6)
-    graphics.drawLine(23, 6, 23, 18)
-    graphics.fillOval(18, 16, 8, 7)
+    graphics.stroke = BasicStroke(2.1f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
+    graphics.drawOval(5, 15, 10, 10)
+    graphics.drawOval(17, 7, 10, 10)
+    graphics.drawLine(14, 17, 18, 14)
     graphics.dispose()
     return image
 }
