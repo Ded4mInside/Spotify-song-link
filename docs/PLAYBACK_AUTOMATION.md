@@ -23,9 +23,11 @@ The Home screen currently starts or stops a five-second polling loop. Queue writ
 - HTTP 403 responses are surfaced as playback access / Premium eligibility errors. Queue insertion requires Spotify Premium.
 - No playback command is issued to start, pause, skip, or transfer audio.
 
-## Runtime limitation
+## Platform monitoring
 
-The current Start/Stop loop is an in-process worker. It is not yet a persistent Android foreground service or a Windows system-tray worker. Android may suspend or terminate an app in the background, and desktop monitoring ends when the process exits. Do not rely on the current build for uninterrupted background operation.
+- **Android:** Start monitoring launches a user-initiated foreground service with a low-importance, ongoing notification and a Stop action. The service owns its own polling coroutine, so it can continue when the activity is closed. It uses START_NOT_STICKY: after the OS kills the process, monitoring does not silently restart without another user action. Android 14+ declares the specialUse foreground-service type and a subtype describing this user-visible playback-monitoring function. Distribution through Google Play may require review of the declared special-use purpose.
+- **Windows:** Closing the app window hides it in the system tray rather than exiting. The tray menu can reopen the app or exit it. The monitoring worker runs independently of the Compose window and is stopped when the process exits. Monitoring can also be stopped from the Home screen.
+- **Both platforms:** Monitoring is user-started; it is not enabled at boot. Battery management, OS process management, connectivity, Spotify device state, and Spotify API limits can still interrupt monitoring. This is not a guarantee of uninterrupted 24/7 operation.
 
 ## Manual acceptance test still required
 
