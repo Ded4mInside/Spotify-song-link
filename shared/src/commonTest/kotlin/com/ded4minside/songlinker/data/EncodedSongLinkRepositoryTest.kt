@@ -97,6 +97,22 @@ class EncodedSongLinkRepositoryTest {
     }
 
     @Test
+    fun movesPersistAndEditsPreserveOrder() {
+        val storage = MemoryStorage()
+        val repository = EncodedSongLinkRepository(storage)
+        runSuspend {
+            repository.replaceAll(listOf(link("a"), link("b"), link("c")))
+            repository.move("b", -1)
+            assertEquals(listOf("b", "a", "c"), repository.getAll().map { it.id })
+            repository.upsert(link("a", enabled = false))
+            repository.move("b", -1)
+            val reloaded = EncodedSongLinkRepository(storage).getAll()
+            assertEquals(listOf("b", "a", "c"), reloaded.map { it.id })
+            assertEquals(false, reloaded[1].enabled)
+        }
+    }
+
+    @Test
     fun observesChangesMadeByAnotherRepository() {
         val storage = MemoryStorage()
         val editor = EncodedSongLinkRepository(storage)
