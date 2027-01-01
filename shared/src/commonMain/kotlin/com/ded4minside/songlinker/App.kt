@@ -254,6 +254,13 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
                                     .onFailure { storageMessage = "Could not delete link: ${it.message ?: "unknown error"}" }
                             }
                         },
+                        onMove = { id, offset ->
+                            scope.launch {
+                                runCatching { repository.move(id, offset); repository.getAll() }
+                                    .onSuccess { links = it; storageMessage = null }
+                                    .onFailure { storageMessage = "Could not move link: ${it.message ?: "unknown error"}" }
+                            }
+                        },
                         onToggle = { link ->
                             scope.launch {
                                 runCatching {
