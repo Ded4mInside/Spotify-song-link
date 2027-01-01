@@ -40,6 +40,67 @@ class SpotifyAutomationEngineTest {
     }
 
     @Test
+    fun refreshesExpiredSessionAfterPlaybackEndpointReturnsUnauthorized(): Unit = runBlocking {
+        val settings = FakeSettings()
+        val gateway = FakeGateway().apply { failFirstSnapshotWith401 = true }
+        val engine = SpotifyAutomationEngine(
+            FakeRepository(listOf(link)),
+            settings,
+            { 100_000L },
+            playback = gateway,
+            refreshTokens = { _, _, now ->
+                SpotifyTokens("new-access", "new-refresh", now + 3_600_000L)
+            }
+        )
+
+        val report = engine.pollOnce()
+        assertEquals(listOf("old-access", "new-access"), gateway.snapshotTokens)
+        assertEquals(listOf("new-access"), gateway.addedWithTokens)
+        assertEquals("new-refresh", settings.savedTokens?.refreshToken)
+        assertEquals(listOf("follow-up"), report.queuedTrackIds)
+    }
+
+    @Test
+    fun ambiguousQueueTimeoutIsNotImmediatelyRetried(): Unit = runBlocking {
+        val gateway = FakeGateway().apply { failNextAdd = IllegalStateException("socket timeout") }
+        val engine = SpotifyAutomationEngine(
+            FakeRepository(listOf(link)),
+            FakeSettings(),
+            { 100_000L },
+            duplicateCooldownMillis = 30_000L,
+            playback = gateway
+        )
+
+        assertEquals(emptyList(), engine.pollOnce().queuedTrackIds)
+        assertEquals(emptyList(), engine.pollOnce().queuedTrackIds)
+        assertEquals(1, gateway.addAttempts)
+    }
+
+    @Test
+    fun honoursRetryAfterBeforePollingAgain(): Unit = runBlocking {
+        var now = 100_000L
+        val gateway = FakeGateway().apply {
+            failNextAdd = SpotifyApiException(429, retryAfterSeconds = 10L, message = "rate limited")
+        }
+        val engine = SpotifyAutomationEngine(
+            FakeRepository(listOf(link)),
+            FakeSettings(),
+            { now },
+            playback = gateway
+        )
+
+        assertEquals("rate limited", engine.pollOnce().statusMessage)
+        assertEquals(1, gateway.snapshotCalls)
+        assertEquals(0, gateway.added.size)
+        now += 9_000L
+        assertEquals(true, engine.pollOnce().statusMessage.contains("retrying in 1 seconds"))
+        assertEquals(1, gateway.snapshotCalls)
+        now += 1_000L
+        assertEquals(listOf("follow-up"), engine.pollOnce().queuedTrackIds)
+        assertEquals(2, gateway.snapshotCalls)
+    }
+
+    @Test
     fun doesNotQueueWhenPlaybackIsPaused() = runBlocking {
         val gateway = FakeGateway().apply {
             snapshot = SpotifyPlaybackSnapshot(
@@ -65,13 +126,14 @@ class SpotifyAutomationEngineTest {
     }
 
     private class FakeSettings : SpotifyClientSettingsStorage {
-        private val tokens = SpotifyTokens("access", "refresh", Long.MAX_VALUE)
+        private val tokens = SpotifyTokens("old-access", "old-refresh", Long.MAX_VALUE)
+        var savedTokens: SpotifyTokens? = null
         override suspend fun readClientId() = "client-id"
         override suspend fun writeClientId(clientId: String) = Unit
         override suspend fun savePendingAuthorization(state: String, verifier: String) = Unit
         override suspend fun readPendingAuthorization(): PendingSpotifyAuthorization? = null
         override suspend fun clearPendingAuthorization() = Unit
-        override suspend fun saveTokens(tokens: SpotifyTokens) = Unit
+        override suspend fun saveTokens(tokens: SpotifyTokens) { savedTokens = tokens }
         override suspend fun readTokens() = tokens
         override suspend fun clearTokens() = Unit
     }
@@ -83,8 +145,28 @@ class SpotifyAutomationEngineTest {
             10L
         )
         val added = mutableListOf<String>()
-        override suspend fun getSnapshot(accessToken: String) = snapshot
+        val addedWithTokens = mutableListOf<String>()
+        val snapshotTokens = mutableListOf<String>()
+        var snapshotCalls = 0
+        var addAttempts = 0
+        var failFirstSnapshotWith401 = false
+        var failNextAdd: Exception? = null
+        override suspend fun getSnapshot(accessToken: String): SpotifyPlaybackSnapshot? {
+            snapshotCalls++
+            snapshotTokens += accessToken
+            if (failFirstSnapshotWith401) {
+                failFirstSnapshotWith401 = false
+                throw SpotifyApiException(401, message = "unauthorized")
+            }
+            return snapshot
+        }
         override suspend fun addToQueue(accessToken: String, trackUri: String) {
+            addAttempts++
+            addedWithTokens += accessToken
+            failNextAdd?.let {
+                failNextAdd = null
+                throw it
+            }
             added += trackUri.substringAfterLast(':')
         }
     }
