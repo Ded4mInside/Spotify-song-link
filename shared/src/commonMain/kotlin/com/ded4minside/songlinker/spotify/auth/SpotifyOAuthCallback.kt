@@ -1,5 +1,7 @@
 package com.ded4minside.songlinker.spotify.auth
 
+import kotlinx.coroutines.CancellationException
+
 sealed interface SpotifyCallbackResult {
     data object Connected : SpotifyCallbackResult
     data class Failed(val message: String) : SpotifyCallbackResult
@@ -30,7 +32,9 @@ object SpotifyOAuthCallback {
             storage.saveTokens(tokens)
             storage.clearPendingAuthorization()
             SpotifyCallbackResult.Connected
-        } catch (_: Throwable) {
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
             SpotifyCallbackResult.Failed("Could not complete Spotify sign-in. Check your Client ID and redirect URI, then try again.")
         }
     }
