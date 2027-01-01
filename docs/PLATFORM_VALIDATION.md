@@ -1,7 +1,7 @@
 # Platform and API Validation
 
-**Validation snapshot:** 31 December 2026  
-**Status:** Toolchain selected; first CI build still required.
+**Validation snapshot:** 1 January 2027  
+**Status:** Toolchain and initial CI builds verified; latest feature revision is under CI verification.
 
 ## Kotlin and Compose
 
@@ -41,9 +41,18 @@ Official references:
 - [Spotify user management](https://developer.spotify.com/documentation/web-api/concepts/user-management)
 - [Spotify developer access update](https://developer.spotify.com/blog/2026-02-06-update-on-developer-access-and-platform-security)
 
-## Build verification still required
+## Build verification
 
-The Gradle project and GitHub Actions workflows have been added, but the initial CI build has not yet been observed. Do not call the build setup verified until:
-- Android debug APK build succeeds on the CI runner.
-- Windows MSI packaging succeeds on a Windows runner.
-- Any compiler, SDK, or packaging errors are fixed and the workflows pass.
+GitHub Actions has successfully built the Android debug APK (including shared unit tests) and Windows MSI on earlier foundation revisions. Every subsequent feature change must be validated against the latest branch head; do not treat an earlier successful build as proof that the current revision builds.
+
+The current implementation includes a user-started Android `specialUse` foreground service. Android's special-use foreground-service policy is restrictive and may require Play Console declarations/review for Play distribution. A successful local/CI build does not imply policy approval. The service is deliberately user-started and is not automatically started at boot.
+
+Windows launch-at-sign-in is optional and uses the current user's Run registry key. It is enabled only when running from the packaged Song Linker launcher; it does not start monitoring automatically.
+
+Before release, verify:
+- The latest Android debug APK build and shared tests pass.
+- The latest Windows MSI packaging succeeds.
+- OAuth, catalog search, playback, and queue insertion work with a real eligible Spotify account.
+- Android foreground-service behaviour and Windows startup/tray behaviour work in installed applications.
+- Backup/restore round-trips work on both platforms.
+- Android background-service policy, permissions, and battery restrictions are accurately documented.
