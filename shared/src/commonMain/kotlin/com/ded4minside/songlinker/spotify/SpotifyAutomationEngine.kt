@@ -46,12 +46,16 @@ class SpotifyAutomationEngine(
             } else storedTokens
         } catch (cancelled: CancellationException) {
             throw cancelled
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             return AutomationPollReport(statusMessage = error.message ?: "Could not refresh Spotify session.")
         }
 
         val snapshot = try {
             playback.getSnapshot(tokens.accessToken)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             if (error is SpotifyApiException && error.statusCode == 429) {
                 retryNotBeforeMillis = nowMillis() + (error.retryAfterSeconds ?: 5L).coerceAtLeast(1L) * 1_000L
@@ -85,7 +89,9 @@ class SpotifyAutomationEngine(
                 playback.addToQueue(tokens.accessToken, track.uri)
                 recentlyQueued[key] = now
                 added += track.id
-            } catch (error: Exception) {
+            } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
                 if (error is SpotifyApiException && error.statusCode == 429) {
                     retryNotBeforeMillis = nowMillis() + (error.retryAfterSeconds ?: 5L).coerceAtLeast(1L) * 1_000L
                 }
