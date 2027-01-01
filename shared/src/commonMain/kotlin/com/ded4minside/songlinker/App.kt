@@ -35,6 +35,9 @@ import com.ded4minside.songlinker.domain.SongLinkRepository
 import com.ded4minside.songlinker.spotify.auth.SpotifyClientSettingsStorage
 import com.ded4minside.songlinker.spotify.auth.SpotifyAuthorizationLauncher
 import com.ded4minside.songlinker.spotify.auth.SpotifyOAuth
+import com.ded4minside.songlinker.spotify.auth.SpotifyOAuthCallback
+import com.ded4minside.songlinker.spotify.auth.SpotifyCallbackResult
+import com.ded4minside.songlinker.spotify.auth.SpotifyTokenClient
 import kotlinx.coroutines.launch
 
 private enum class AppTab(val label: String) {
@@ -52,18 +55,38 @@ private val WarningBackground = Color(0xFFF3EBDD)
 private val WarningInk = Color(0xFF735A37)
 
 @Composable
-fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsStorage, authLauncher: SpotifyAuthorizationLauncher, nowMillis: () -> Long) {
+fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsStorage, authLauncher: SpotifyAuthorizationLauncher, callbackUri: String? = null, nowMillis: () -> Long) {
     var selectedTab by remember { mutableStateOf(AppTab.HOME) }
     var links by remember { mutableStateOf<List<SongLink>>(emptyList()) }
     var storageMessage by remember { mutableStateOf<String?>(null) }
     var spotifyClientId by remember { mutableStateOf("") }
     var settingsMessage by remember { mutableStateOf<String?>(null) }
+    var spotifyConnected by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(spotifySettings) {
-        runCatching { spotifySettings.readClientId().orEmpty() }
-            .onSuccess { spotifyClientId = it }
-            .onFailure { settingsMessage = "Could not load Spotify settings." }
+        runCatching {
+            spotifyClientId = spotifySettings.readClientId().orEmpty()
+            val tokens = spotifySettings.readTokens()
+            if (tokens != null) {
+                if (tokens.isExpired(nowMillis())) {
+                    val refreshed = SpotifyTokenClient.refresh(spotifyClientId, tokens.refreshToken, nowMillis())
+                    spotifySettings.saveTokens(refreshed)
+                }
+                spotifyConnected = true
+            }
+        }.onFailure { settingsMessage = "Could not restore Spotify connection. Reconnect from Settings if needed." }
+    }
+
+    LaunchedEffect(callbackUri) {
+        val uri = callbackUri ?: return@LaunchedEffect
+        when (val result = SpotifyOAuthCallback.handle(uri, spotifySettings, nowMillis())) {
+            SpotifyCallbackResult.Connected -> {
+                spotifyConnected = true
+                settingsMessage = "Spotify connected successfully."
+            }
+            is SpotifyCallbackResult.Failed -> settingsMessage = result.message
+        }
     }
 
     LaunchedEffect(repository) {
@@ -109,6 +132,14 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
                     AppTab.SETTINGS -> SettingsScreen(
                         clientId = spotifyClientId,
                         message = settingsMessage,
+                        connected = spotifyConnected,
+                        onDisconnect = {
+                            scope.launch {
+                                spotifySettings.clearTokens()
+                                spotifyConnected = false
+                                settingsMessage = "Spotify disconnected on this device."
+                            }
+                        },
                         onClientIdChange = { spotifyClientId = it },
                         onSaveClientId = {
                             scope.launch {
@@ -287,6 +318,8 @@ private fun StatCard(value: String, label: String, modifier: Modifier = Modifier
 private fun SettingsScreen(
     clientId: String,
     message: String?,
+    connected: Boolean,
+    onDisconnect: () -> Unit,
     onClientIdChange: (String) -> Unit,
     onSaveClientId: () -> Unit,
     onConnectSpotify: () -> Unit
@@ -328,7 +361,7 @@ private fun SettingsScreen(
                     .padding(horizontal = 16.dp, vertical = 11.dp)
             )
             message?.let { Text(it, color = Sage, fontSize = 12.sp) }
-            Text("Connect Spotify", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.background(Color(0xFF477A5D), RoundedCornerShape(10.dp)).clickable(onClick = onConnectSpotify).padding(horizontal = 16.dp, vertical = 11.dp))
+            Text(if (connected) "Spotify connected · Disconnect" else "Connect Spotify", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.background(Color(0xFF477A5D), RoundedCornerShape(10.dp)).clickable(onClick = if (connected) onDisconnect else onConnectSpotify).padding(horizontal = 16.dp, vertical = 11.dp))
             Text("This starts Spotify PKCE authorization. Callback processing and token exchange are still under development.", color = MutedInk, fontSize = 12.sp)
         }
         SettingsRow("Monitoring", "Not running")
