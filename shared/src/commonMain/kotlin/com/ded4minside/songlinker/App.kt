@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.TextUnit
@@ -482,6 +483,7 @@ private fun SettingsScreen(
     onSaveClientId: () -> Unit,
     onConnectSpotify: () -> Unit
 ) {
+    val uriHandler = LocalUriHandler.current
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -523,8 +525,32 @@ private fun SettingsScreen(
             Text(if (connected) "Spotify connected · Disconnect" else "Connect Spotify", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.background(Color(0xFF477A5D), RoundedCornerShape(10.dp)).clickable(onClick = if (connected) onDisconnect else onConnectSpotify).padding(horizontal = 16.dp, vertical = 11.dp))
             Text("Spotify sign-in uses PKCE. Tokens are stored using Android Keystore on Android and Windows DPAPI on desktop.", color = MutedInk, fontSize = 12.sp)
         }
-        SettingsRow("Monitoring", "Not running")
-        SettingsRow("About", "Song Linker · Version 0.1.0")
+        SettingsRow("Monitoring", "Runs only after you start it. Current interval: $pollingIntervalSeconds seconds.")
+        Column(
+            modifier = Modifier.fillMaxWidth()
+                .background(Card, RoundedCornerShape(16.dp))
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text("About Song Linker", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text("Version 0.1.0 · Android and Windows", color = MutedInk, fontSize = 13.sp)
+            Text(
+                "Spotify Developer Dashboard ↗",
+                color = Sage,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.clickable { uriHandler.openUri("https://developer.spotify.com/dashboard") }
+                    .padding(vertical = 4.dp)
+            )
+            Text(
+                "Project repository ↗",
+                color = Sage,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.clickable { uriHandler.openUri("https://github.com/Ded4mInside/Spotify-song-link") }
+                    .padding(vertical = 4.dp)
+            )
+        }
         PremiumWarning()
     }
 }
