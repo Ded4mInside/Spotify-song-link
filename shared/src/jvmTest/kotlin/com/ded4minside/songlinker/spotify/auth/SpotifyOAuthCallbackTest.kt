@@ -7,7 +7,7 @@ import kotlin.test.assertIs
 
 class SpotifyOAuthCallbackTest {
     @Test
-    fun rejectsCallbackWhenNoAuthorizationWasStarted() = runBlocking {
+    fun rejectsCallbackWhenNoAuthorizationWasStarted(): Unit = runBlocking {
         val result = SpotifyOAuthCallback.handle(
             "${SpotifyOAuth.REDIRECT_URI}?code=abc&state=xyz",
             FakeSpotifySettings(),
@@ -17,7 +17,7 @@ class SpotifyOAuthCallbackTest {
     }
 
     @Test
-    fun rejectsMismatchedStateAndClearsPendingSession() = runBlocking {
+    fun rejectsMismatchedStateAndClearsPendingSession(): Unit = runBlocking {
         val storage = FakeSpotifySettings().apply {
             pending = PendingSpotifyAuthorization("expected-state", "verifier")
         }
