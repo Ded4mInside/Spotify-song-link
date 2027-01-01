@@ -125,6 +125,9 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
     LaunchedEffect(spotifySettings) {
         runCatching {
             spotifyClientId = spotifySettings.readClientId().orEmpty()
+            runCatching { spotifySettings.readTheme() }.getOrNull()?.let { savedTheme ->
+                AppTheme.entries.firstOrNull { it.name == savedTheme }?.let { selectedTheme = it }
+            }
             val tokens = spotifySettings.readTokens()
             if (tokens != null) {
                 if (tokens.isExpired(nowMillis())) {
@@ -243,7 +246,10 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
                     )
                     AppTab.SETTINGS -> SettingsScreen(
                         theme = selectedTheme,
-                        onThemeChange = { selectedTheme = it },
+                        onThemeChange = { theme ->
+                            selectedTheme = theme
+                            scope.launch { runCatching { spotifySettings.writeTheme(theme.name) } }
+                        },
                         clientId = spotifyClientId,
                         message = settingsMessage,
                         connected = spotifyConnected,
