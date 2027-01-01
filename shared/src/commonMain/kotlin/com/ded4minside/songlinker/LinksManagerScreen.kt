@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,6 +25,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -209,14 +212,18 @@ internal fun LinksManagerScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             ActionChip(if (link.enabled) "Enabled" else "Disabled") { onToggle(link) }
                             ActionChip("Edit") { edit(link) }
-                            if (pendingDeleteId == link.id) {
+                            if (pendingDeleteId != link.id) {
+                                ActionChip("Delete") { pendingDeleteId = link.id }
+                            }
+                        }
+                        if (pendingDeleteId == link.id) {
+                            LabelText("Delete this link?", 13, LinkMuted)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ActionChip("Confirm delete") {
                                     pendingDeleteId = null
                                     onDelete(link.id)
                                 }
                                 ActionChip("Cancel") { pendingDeleteId = null }
-                            } else {
-                                ActionChip("Delete") { pendingDeleteId = link.id }
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -309,7 +316,10 @@ private fun EntryField(value: String, onValueChange: (String) -> Unit, placehold
 @Composable
 private fun ActionChip(label: String, onClick: () -> Unit) {
     androidx.compose.foundation.layout.Box(
-        modifier = Modifier.background(Canvas, RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 9.dp),
+        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            .background(Canvas, RoundedCornerShape(12.dp))
+            .semantics { role = Role.Button }
+            .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center
     ) {
         LabelText(label, 12, LinkSage, FontWeight.SemiBold)
