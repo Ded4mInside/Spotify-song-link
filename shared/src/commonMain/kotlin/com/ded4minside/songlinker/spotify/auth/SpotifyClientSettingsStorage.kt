@@ -4,4 +4,10 @@ package com.ded4minside.songlinker.spotify.auth
 interface SpotifyClientSettingsStorage {
     suspend fun readClientId(): String?
     suspend fun writeClientId(clientId: String)
+    suspend fun savePendingAuthorization(state: String, verifier: String)
+    suspend fun readPendingAuthorization(): PendingSpotifyAuthorization?
+    suspend fun clearPendingAuthorization()
+}
+
+data class PendingSpotifyAuthorization(val state: String, val verifier: String)
 }
