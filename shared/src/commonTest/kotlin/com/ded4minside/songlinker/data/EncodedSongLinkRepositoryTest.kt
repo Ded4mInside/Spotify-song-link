@@ -97,6 +97,22 @@ class EncodedSongLinkRepositoryTest {
     }
 
     @Test
+    fun observesChangesMadeByAnotherRepository() {
+        val storage = MemoryStorage()
+        val editor = EncodedSongLinkRepository(storage)
+        val monitor = EncodedSongLinkRepository(storage)
+        runSuspend {
+            editor.upsert(link("pair"))
+            assertEquals(listOf(link("pair")), monitor.getAll())
+            val disabled = link("pair", enabled = false)
+            editor.upsert(disabled)
+            assertEquals(listOf(disabled), monitor.getAll())
+            editor.delete("pair")
+            assertEquals(emptyList(), monitor.getAll())
+        }
+    }
+
+    @Test
     fun reloadsDataFromTheStorageDocument() {
         val storage = MemoryStorage()
         runSuspend {
