@@ -51,7 +51,7 @@ class SpotifyPlaybackJsonTest {
 
     @Test
     fun decodesEscapedTrackNames() {
-        val json = """{"name":"A \"quoted\" song \\u266B"}"""
+        val json = """{"name":"A \"quoted\" song \u266B"}"""
         assertEquals("A \"quoted\" song ♫", SpotifyPlaybackJson.string(json, "name"))
     }
 }
