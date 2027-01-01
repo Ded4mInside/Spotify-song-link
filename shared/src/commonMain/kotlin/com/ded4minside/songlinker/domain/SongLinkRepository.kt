@@ -12,6 +12,17 @@ interface SongLinkRepository {
     suspend fun upsert(link: SongLink)
     suspend fun delete(id: String)
 
+    /** Moves a link within the displayed order. A boundary move is a no-op. */
+    suspend fun move(id: String, offset: Int) {
+        val links = getAll().toMutableList()
+        val from = links.indexOfFirst { it.id == id }
+        if (from < 0) return
+        val to = from + offset
+        if (to !in links.indices || from == to) return
+        links.add(to, links.removeAt(from))
+        replaceAll(links)
+    }
+
     /** Replaces the complete link set after validating every record and ID. */
     suspend fun replaceAll(links: List<SongLink>) {
         require(links.all { SongLinkValidator.validate(it).isValid }) { "Backup contains an invalid song link" }
