@@ -101,7 +101,7 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
 
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 when (selectedTab) {
-                    AppTab.HOME -> HomeScreen(links.size)
+                    AppTab.HOME -> HomeScreen(links.size, spotifyConnected)
                     AppTab.LINKS -> LinksManagerScreen(
                         links = links,
                         onSave = { link ->
@@ -233,7 +233,7 @@ private fun Header() {
 }
 
 @Composable
-private fun HomeScreen(savedLinkCount: Int) {
+private fun HomeScreen(savedLinkCount: Int, spotifyConnected: Boolean) {
     Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -246,17 +246,17 @@ private fun HomeScreen(savedLinkCount: Int) {
         ) {
             Text("AUTOMATION", color = MutedInk, fontSize = 11.sp, letterSpacing = 1.5.sp)
             Spacer(modifier = Modifier.height(10.dp))
-            Text("Not connected", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
+            Text(if (spotifyConnected) "Spotify connected" else "Not connected", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                "Connect your Spotify account to prepare Song Linker. Spotify integration is the next development step.",
+                if (spotifyConnected) "Your Spotify account is connected. Playback monitoring will be available after the automation engine is completed." else "Connect your Spotify account to prepare Song Linker. Add your Spotify Client ID in Settings to begin.",
                 color = MutedInk,
                 fontSize = 14.sp,
                 lineHeight = 21.sp
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                "Spotify connection coming next",
+                if (spotifyConnected) "Account ready · Monitoring not started" else "Set up Spotify in Settings",
                 color = Sage,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold
