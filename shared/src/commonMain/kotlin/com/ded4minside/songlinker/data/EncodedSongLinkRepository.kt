@@ -13,8 +13,6 @@ import com.ded4minside.songlinker.domain.SongLinkValidator
 class EncodedSongLinkRepository(
     private val storage: SongLinkTextStorage
 ) : SongLinkRepository {
-    private var cache: List<SongLink>? = null
-
     override suspend fun getAll(): List<SongLink> =
         load().sortedWith(compareByDescending<SongLink> { it.createdAtEpochMillis }.thenBy { it.id })
 
@@ -48,17 +46,14 @@ class EncodedSongLinkRepository(
     }
 
     private suspend fun load(): List<SongLink> {
-        cache?.let { return it }
         val decoded = storage.read()?.let(SongLinkCodec::decode) ?: emptyList()
         require(decoded.map { it.id }.distinct().size == decoded.size) {
             "Local data contains duplicate link IDs"
         }
-        cache = decoded
         return decoded
     }
 
     private suspend fun persist(links: List<SongLink>) {
         storage.write(SongLinkCodec.encode(links))
-        cache = links.toList()
     }
 }
