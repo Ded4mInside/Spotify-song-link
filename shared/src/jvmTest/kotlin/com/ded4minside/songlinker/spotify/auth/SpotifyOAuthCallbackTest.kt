@@ -60,6 +60,45 @@ class SpotifyOAuthCallbackTest {
         assertEquals(null, storage.tokens)
     }
 
+    @Test
+    fun exchangesCodeAndPersistsTokensAfterValidState(): Unit = runBlocking {
+        val storage = FakeSpotifySettings().apply {
+            pending = PendingSpotifyAuthorization("state-1", "verifier-1")
+        }
+        val expectedTokens = SpotifyTokens("access", "refresh", 3_610_000L)
+        val result = SpotifyOAuthCallback.handle(
+            "${SpotifyOAuth.REDIRECT_URI}?code=auth-code&state=state-1",
+            storage,
+            10_000L
+        ) { clientId, code, verifier, now ->
+            assertEquals("test-client", clientId)
+            assertEquals("auth-code", code)
+            assertEquals("verifier-1", verifier)
+            assertEquals(10_000L, now)
+            expectedTokens
+        }
+
+        assertEquals(SpotifyCallbackResult.Connected, result)
+        assertEquals(expectedTokens, storage.tokens)
+        assertEquals(null, storage.pending)
+    }
+
+    @Test
+    fun clearsOneTimeAuthorizationAfterTokenExchangeFailure(): Unit = runBlocking {
+        val storage = FakeSpotifySettings().apply {
+            pending = PendingSpotifyAuthorization("state-1", "verifier-1")
+        }
+        val result = SpotifyOAuthCallback.handle(
+            "${SpotifyOAuth.REDIRECT_URI}?code=auth-code&state=state-1",
+            storage,
+            10_000L
+        ) { _, _, _, _ -> error("token endpoint unavailable") }
+
+        assertIs<SpotifyCallbackResult.Failed>(result)
+        assertEquals(null, storage.pending)
+        assertEquals(null, storage.tokens)
+    }
+
     private class FakeSpotifySettings : SpotifyClientSettingsStorage {
         var clientId: String? = "test-client"
         var pending: PendingSpotifyAuthorization? = null
