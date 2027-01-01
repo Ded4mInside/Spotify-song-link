@@ -6,6 +6,8 @@ package com.ded4minside.songlinker
  */
 interface MonitoringController {
     val isRunning: Boolean get() = false
+    /** Latest user-facing monitoring status, when available. */
+    val statusMessage: String? get() = null
     fun start()
     fun stop()
 }
