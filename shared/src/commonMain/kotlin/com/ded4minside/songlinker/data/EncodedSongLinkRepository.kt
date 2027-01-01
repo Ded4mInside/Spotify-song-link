@@ -13,8 +13,7 @@ import com.ded4minside.songlinker.domain.SongLinkValidator
 class EncodedSongLinkRepository(
     private val storage: SongLinkTextStorage
 ) : SongLinkRepository {
-    override suspend fun getAll(): List<SongLink> =
-        load().sortedWith(compareByDescending<SongLink> { it.createdAtEpochMillis }.thenBy { it.id })
+    override suspend fun getAll(): List<SongLink> = load()
 
     override suspend fun getById(id: String): SongLink? =
         load().firstOrNull { it.id == id }
@@ -24,7 +23,11 @@ class EncodedSongLinkRepository(
             "Song link failed validation"
         }
         val current = load()
-        val updated = current.filterNot { it.id == link.id } + link
+        val updated = if (current.any { it.id == link.id }) {
+            current.map { if (it.id == link.id) link else it }
+        } else {
+            listOf(link) + current
+        }
         persist(updated)
     }
 
