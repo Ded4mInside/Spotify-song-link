@@ -16,7 +16,7 @@ import kotlinx.coroutines.launch
 
 class DesktopMonitoringController(
     repository: SongLinkRepository,
-    settings: SpotifyClientSettingsStorage
+    private val settings: SpotifyClientSettingsStorage
 ) : MonitoringController {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val engine = SpotifyAutomationEngine(repository, settings, nowMillis = { System.currentTimeMillis() })
@@ -33,7 +33,8 @@ class DesktopMonitoringController(
                 } catch (_: Exception) {
                     // Keep the tray worker alive through transient storage/network failures.
                 }
-                delay(5_000L)
+                val intervalSeconds = (runCatching { settings.readPollingIntervalSeconds() }.getOrNull() ?: 5).coerceIn(5, 30)
+                delay(intervalSeconds * 1_000L)
             }
         }
     }
