@@ -10,4 +10,3 @@ interface SpotifyClientSettingsStorage {
 }
 
 data class PendingSpotifyAuthorization(val state: String, val verifier: String)
-}
