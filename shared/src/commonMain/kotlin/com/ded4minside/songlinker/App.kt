@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ded4minside.songlinker.domain.SongLink
+import com.ded4minside.songlinker.data.SongLinkCodec
 import com.ded4minside.songlinker.domain.SongLinkRepository
 import com.ded4minside.songlinker.spotify.auth.SpotifyClientSettingsStorage
 import com.ded4minside.songlinker.spotify.auth.SpotifyAuthorizationLauncher
@@ -104,7 +105,7 @@ private val WarningBackground: Color @Composable get() = LocalPalette.current.wa
 private val WarningInk: Color @Composable get() = LocalPalette.current.warningInk
 
 @Composable
-fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsStorage, authLauncher: SpotifyAuthorizationLauncher, callbackUri: String? = null, nowMillis: () -> Long, monitoringController: MonitoringController? = null) {
+fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsStorage, authLauncher: SpotifyAuthorizationLauncher, callbackUri: String? = null, nowMillis: () -> Long, monitoringController: MonitoringController? = null, backupController: BackupController? = null) {
     var selectedTab by remember { mutableStateOf(AppTab.HOME) }
     var selectedTheme by remember { mutableStateOf(AppTheme.SYSTEM) }
     var pollingIntervalSeconds by remember { mutableStateOf(5) }
@@ -260,6 +261,47 @@ fun App(repository: SongLinkRepository, spotifySettings: SpotifyClientSettingsSt
                         onPollingIntervalChange = { seconds ->
                             pollingIntervalSeconds = seconds
                             scope.launch { runCatching { spotifySettings.writePollingIntervalSeconds(seconds) } }
+                        },
+                        backupAvailable = backupController != null,
+                        onExportBackup = {
+                            if (backupController == null) {
+                                settingsMessage = "Backup file access is unavailable on this platform."
+                            } else {
+                                scope.launch {
+                                    runCatching { SongLinkCodec.encode(repository.getAll()) }
+                                        .onSuccess { encoded ->
+                                            backupController.exportBackup(encoded) { result ->
+                                                settingsMessage = result.fold(
+                                                    onSuccess = { "Song links exported successfully." },
+                                                    onFailure = { it.message ?: "Could not export backup." }
+                                                )
+                                            }
+                                        }
+                                        .onFailure { settingsMessage = it.message ?: "Could not prepare backup." }
+                                }
+                            }
+                        },
+                        onImportBackup = {
+                            backupController?.importBackup { result ->
+                                scope.launch {
+                                    result.fold(
+                                        onSuccess = { encoded ->
+                                            runCatching {
+                                                val restoredLinks = SongLinkCodec.decode(encoded)
+                                                repository.replaceAll(restoredLinks)
+                                                repository.getAll()
+                                            }.onSuccess { restored ->
+                                                links = restored
+                                                storageMessage = null
+                                                settingsMessage = "Backup restored. ${restored.size} song links imported."
+                                            }.onFailure {
+                                                settingsMessage = it.message ?: "Backup file is invalid."
+                                            }
+                                        },
+                                        onFailure = { settingsMessage = it.message ?: "Could not import backup." }
+                                    )
+                                }
+                            }
                         },
                         clientId = spotifyClientId,
                         message = settingsMessage,
@@ -477,6 +519,9 @@ private fun SettingsScreen(
     onThemeChange: (AppTheme) -> Unit,
     pollingIntervalSeconds: Int,
     onPollingIntervalChange: (Int) -> Unit,
+    backupAvailable: Boolean,
+    onExportBackup: () -> Unit,
+    onImportBackup: () -> Unit,
     clientId: String,
     message: String?,
     connected: Boolean,
@@ -485,6 +530,7 @@ private fun SettingsScreen(
     onSaveClientId: () -> Unit,
     onConnectSpotify: () -> Unit
 ) {
+    var confirmRestore by remember { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -528,6 +574,45 @@ private fun SettingsScreen(
             Text("Spotify sign-in uses PKCE. Tokens are stored using Android Keystore on Android and Windows DPAPI on desktop.", color = MutedInk, fontSize = 12.sp)
         }
         SettingsRow("Monitoring", "Runs only after you start it. Current interval: $pollingIntervalSeconds seconds.")
+        Column(
+            modifier = Modifier.fillMaxWidth()
+                .background(Card, RoundedCornerShape(16.dp))
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text("Backup & restore", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text("Export your saved two-song links to a portable .songlink file, or restore them on another device. Spotify credentials are never included.", color = MutedInk, fontSize = 13.sp, lineHeight = 19.sp)
+            Text(
+                "Export backup",
+                color = Color.White,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.fillMaxWidth()
+                    .background(if (backupAvailable) Sage else MutedInk, RoundedCornerShape(10.dp))
+                    .clickable(enabled = backupAvailable, onClick = onExportBackup)
+                    .padding(12.dp),
+                textAlign = TextAlign.Center
+            )
+            Text(
+                "Import backup",
+                color = Ink,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.fillMaxWidth()
+                    .background(Canvas, RoundedCornerShape(10.dp))
+                    .clickable(enabled = backupAvailable) { confirmRestore = true }
+                    .padding(12.dp),
+                textAlign = TextAlign.Center
+            )
+            if (confirmRestore) {
+                Text("Restoring replaces all song links currently saved on this device. Continue only if you have exported a backup of the current set if you need it.", color = WarningInk, fontSize = 12.sp, lineHeight = 17.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Cancel", color = MutedInk, modifier = Modifier.weight(1f).clickable { confirmRestore = false }.padding(10.dp), textAlign = TextAlign.Center)
+                    Text("Choose backup…", color = Color.White, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).background(Sage, RoundedCornerShape(8.dp)).clickable { confirmRestore = false; onImportBackup() }.padding(10.dp), textAlign = TextAlign.Center)
+                }
+            }
+            if (!backupAvailable) Text("File backup is not available on this platform.", color = MutedInk, fontSize = 11.sp)
+        }
         Column(
             modifier = Modifier.fillMaxWidth()
                 .background(Card, RoundedCornerShape(16.dp))
