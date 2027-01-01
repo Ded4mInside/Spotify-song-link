@@ -37,7 +37,7 @@ class EncodedSongLinkRepository(
     }
 
     /** Replaces all local links after validating the complete import first. */
-    suspend fun replaceAll(links: List<SongLink>) {
+    override suspend fun replaceAll(links: List<SongLink>) {
         require(links.all { SongLinkValidator.validate(it).isValid }) {
             "Import contains an invalid song link"
         }
