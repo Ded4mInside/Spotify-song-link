@@ -19,4 +19,7 @@ class AndroidSpotifyClientSettingsStorage(context: Context) : SpotifyClientSetti
     override suspend fun clearPendingAuthorization() {
         check(preferences.edit().remove("pending_state").remove("pending_verifier").commit())
     }
+    override suspend fun saveTokens(tokens: SpotifyTokens) = AndroidSpotifyTokenVault.save(context, tokens)
+    override suspend fun readTokens(): SpotifyTokens? = AndroidSpotifyTokenVault.read(context)
+    override suspend fun clearTokens() = AndroidSpotifyTokenVault.clear(context)
 }
