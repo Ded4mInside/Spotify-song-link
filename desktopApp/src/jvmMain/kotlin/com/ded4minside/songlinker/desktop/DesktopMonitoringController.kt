@@ -20,21 +20,24 @@ class DesktopMonitoringController(
 ) : MonitoringController {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val engine = SpotifyAutomationEngine(repository, settings, nowMillis = { System.currentTimeMillis() })
-    private var worker: Job? = null
+    @Volatile private var worker: Job? = null
+    @Volatile override var statusMessage: String? = null
+        private set
 
     override val isRunning: Boolean
         get() = worker?.isActive == true
 
     override fun start() {
         if (worker?.isActive == true) return
+        statusMessage = "Connecting to Spotify playback…"
         worker = scope.launch {
             while (isActive) {
                 try {
-                    engine.pollOnce()
+                    statusMessage = engine.pollOnce().statusMessage
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
-                    // Keep the tray worker alive through transient storage/network failures.
+                    statusMessage = "Connection issue · will retry automatically."
                 }
                 val intervalSeconds = (runCatching { settings.readPollingIntervalSeconds() }.getOrNull() ?: 5).coerceIn(5, 30)
                 delay(intervalSeconds * 1_000L)
@@ -45,6 +48,7 @@ class DesktopMonitoringController(
     override fun stop() {
         worker?.cancel()
         worker = null
+        statusMessage = null
     }
 
     fun shutdown() {
