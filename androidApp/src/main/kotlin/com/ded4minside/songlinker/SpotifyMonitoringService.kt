@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
+import android.content.pm.ServiceInfo
 import com.ded4minside.songlinker.data.EncodedSongLinkRepository
 import com.ded4minside.songlinker.data.SongLinkTextStorage
 import com.ded4minside.songlinker.spotify.SpotifyAutomationEngine
@@ -44,7 +45,7 @@ class SpotifyMonitoringService : Service() {
                 return START_NOT_STICKY
             }
             else -> {
-                startForeground(NOTIFICATION_ID, notification("Monitoring Spotify playback"))
+                if (Build.VERSION.SDK_INT >= 34) {\n                    startForeground(NOTIFICATION_ID, notification("Monitoring Spotify playback"), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)\n                } else {\n                    startForeground(NOTIFICATION_ID, notification("Monitoring Spotify playback"))\n                }
                 if (monitoringJob?.isActive != true) startMonitoring()
             }
         }
@@ -115,7 +116,7 @@ class SpotifyMonitoringService : Service() {
             .setContentIntent(openApp)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .addAction(Notification.Action.Builder(null, "Stop", stopService).build())
+            .addAction(Notification.Action.Builder(android.R.drawable.ic_media_pause, "Stop", stopService).build())
             .build()
     }
 
