@@ -1,5 +1,7 @@
 package com.ded4minside.songlinker.domain
 
+import com.ded4minside.songlinker.domain.SongLinkValidator
+
 /**
  * Persistence boundary for independent song links.
  *
