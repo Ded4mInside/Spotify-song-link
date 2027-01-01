@@ -170,6 +170,7 @@ class SpotifyMonitoringService : Service() {
         internal const val KEY_RUNNING = "running"
         internal const val KEY_HEARTBEAT = "heartbeat"
         internal const val KEY_STATUS = "status"
+        internal const val KEY_START_AT_BOOT = "start_at_boot"
         private const val CHANNEL_ID = "song_linker_monitoring"
         private const val NOTIFICATION_ID = 4102
         private const val POLL_INTERVAL_MILLIS = 5_000L
@@ -177,6 +178,17 @@ class SpotifyMonitoringService : Service() {
 }
 
 class AndroidMonitoringController(private val context: Context) : MonitoringController {
+    override val supportsBootStart: Boolean get() = true
+
+    override val startAtBootEnabled: Boolean
+        get() = context.getSharedPreferences(SpotifyMonitoringService.PREFS_NAME, Context.MODE_PRIVATE)
+            .getBoolean(SpotifyMonitoringService.KEY_START_AT_BOOT, false)
+
+    override fun setStartAtBootEnabled(enabled: Boolean) {
+        context.getSharedPreferences(SpotifyMonitoringService.PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().putBoolean(SpotifyMonitoringService.KEY_START_AT_BOOT, enabled).apply()
+    }
+
     override val statusMessage: String?
         get() = context.getSharedPreferences(SpotifyMonitoringService.PREFS_NAME, Context.MODE_PRIVATE)
             .getString(SpotifyMonitoringService.KEY_STATUS, null)
