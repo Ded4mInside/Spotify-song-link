@@ -67,8 +67,8 @@
 - [x] Implement playback observation with configurable polling and Retry-After backoff.
 - [x] Match the current track against enabled primary tracks.
 - [x] Queue the associated follow-up track.
-- [ ] Prevent duplicate queue insertions across repeated polls and app restarts.
-- [ ] Reconcile the queue where the API permits.
+- [x] Prevent immediate duplicate attempts across repeated polls and uncertain network outcomes with a conservative in-memory cooldown (the cooldown resets on app restart; the live queue is rechecked).
+- [x] Inspect the live queue before enqueueing and reconcile against the first three upcoming positions.
 - [x] Define and test deterministic behaviour when multiple links match.
 - [ ] Add structured diagnostics without logging tokens or sensitive data.
 
@@ -78,7 +78,7 @@
 
 - [x] Add user-started Android foreground monitoring service with a low-distraction notification and Stop action.
 - [ ] Android boot-start option where permitted by OS policy and user settings.
-- [x] Add Windows background worker and system-tray controls.
+- [x] Add Windows background worker and system-tray controls for open, start, stop, and exit.
 - [x] Add optional Windows launch-at-sign-in and close-to-tray behaviour.
 - [ ] Graceful pause/resume across network and Spotify availability changes.
 
