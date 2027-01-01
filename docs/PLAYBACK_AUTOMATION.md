@@ -11,7 +11,7 @@ The shared automation engine uses the Spotify Web API through platform-specific 
 5. Add missing follow-ups with `POST /v1/me/player/queue?uri=...`.
 6. Re-read playback and queue on the next polling cycle.
 
-The Home screen currently starts or stops a five-second polling loop. Queue writes begin only after the user explicitly presses **Start monitoring**. Disconnecting Spotify stops that loop.
+The Home screen starts or stops monitoring only after an explicit user action. The interval is configurable in Settings (5, 10, 15, or 30 seconds) and stored locally. The Android service and Windows tray worker read the saved interval on each cycle. Disconnecting Spotify stops monitoring.
 
 ## Duplicate protection and limits
 
