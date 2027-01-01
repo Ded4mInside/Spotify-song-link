@@ -45,6 +45,7 @@ See:
 - [Spotify Developer setup guide](docs/SPOTIFY_DEVELOPER_SETUP.md)
 - [Spotify API constraints](docs/SPOTIFY_API_NOTES.md)
 - [Playback automation behaviour](docs/PLAYBACK_AUTOMATION.md)
+- [Backup and restore](docs/BACKUP_RESTORE.md)
 - [Platform validation](docs/PLATFORM_VALIDATION.md)
 - [Contributor guide](CONTRIBUTING.md)
 - [Agent instructions](AGENTS.md)
