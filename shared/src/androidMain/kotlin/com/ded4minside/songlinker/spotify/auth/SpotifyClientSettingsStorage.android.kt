@@ -21,4 +21,9 @@ class AndroidSpotifyClientSettingsStorage(private val context: Context) : Spotif
     override suspend fun writeTheme(theme: String) {
         check(preferences.edit().putString("theme", theme).commit()) { "Could not save appearance preference." }
     }
+    override suspend fun readPollingIntervalSeconds(): Int? = if (preferences.contains("poll_interval_seconds")) preferences.getInt("poll_interval_seconds", 5) else null
+    override suspend fun writePollingIntervalSeconds(seconds: Int) {
+        require(seconds in 5..30)
+        check(preferences.edit().putInt("poll_interval_seconds", seconds).commit()) { "Could not save monitoring interval." }
+    }
 }
